@@ -673,6 +673,9 @@
 
   function cloneQuestions(qs) { return qs.map(function (q) { return Object.assign({}, q, { options: q.options.slice() }); }); }
   function fmt(t) { return new Date(t).toLocaleString('zh-CN', { hour12: false }); }
+  function normalizeConfigScene(scene) {
+    return String(scene || '').trim();
+  }
   function maskPhone(phone) { return /^\d{11}$/.test(phone) ? phone.slice(0, 3) + "****" + phone.slice(-4) : (/^\d{3}\*{4}\d{4}$/.test(phone) ? phone : "未提供"); }
   function saveSharedRecord(record) {
     var stored = false;
@@ -757,7 +760,9 @@
     if (!cfg) {
       return { needEdd: false, reason: "无生效中的问卷配置，放行" };
     }
-    var last = (userId === "u_high_unfilled" ? [] : DB.records.filter(function (r) { return r.user_id === userId; }))
+    var last = DB.records.filter(function (r) {
+      return r.user_id === userId && (userId !== "u_high_unfilled" || String(r.id).indexOf("submission-") === 0);
+    })
       .sort(function (a, b) { return b.completed_at - a.completed_at; })[0];
     if (last && (Date.now() - last.completed_at) <= cfg.time_window_days * DAY) {
       return { needEdd: false, reason: cfg.time_window_days + " 天内已填写，免填" };
@@ -1138,8 +1143,6 @@
       id: "submission-" + now + "-" + Math.random().toString(36).slice(2), user_id: qUserId, user_phone: maskPhone(currentTransferType === "翼支付账户" ? walletPhoneNumber : document.getElementById("payee").value),
       customer_no: "DEMO-" + now, nationality: "中国", id_type: "居民身份证",
       id_number: "110101********0001", department: cfg.department || "数字消费事业部",
-      customer_no: "DEMO-" + now, nationality: "中国", id_type: "居民身份证",
-      id_number: "110101********0001", department: cfg.department || "数字消费事业部",
       config_id: cfg.id, scene: cfg.scene, answers: answerDetails, completed_at: now,
       entry_status: "待审核", edd_type: cfg.edd_type, version: cfg.version, config_title: cfg.title, transfer_type: currentTransferType
     };
@@ -1310,7 +1313,6 @@
   });
   document.getElementById("searchBtn").addEventListener("click", renderConfigs);
   document.getElementById("resetFilterBtn").addEventListener("click", function () {
-    localStorage.setItem(EDD_CONFIGS_KEY, JSON.stringify(DB.configs.filter(function (config) { return config.id !== 1; })));
     document.getElementById("filterScene").value = "";
     document.getElementById("filterType").value = "";
     document.getElementById("filterStatus").value = "";
@@ -1498,7 +1500,7 @@
       return { qid: i + 1, title: q.title, type: q.type, required: q.required,
         options: q.options.map(function (option) { return option.trim(); }).filter(Boolean) };
     });
-    DB.configs.push({
+    DB.configs.unshift({
       id: DB.nextConfigId++, scene: document.getElementById("f_scene").value,
       reason: document.getElementById("f_reason").value,
       config_label: document.getElementById("f_config_label").value.trim(),
@@ -1512,6 +1514,11 @@
       status: "待启动", version: DB.configs.length + 1,
       questions: questions, created_at: Date.now()
     });
+    try {
+      localStorage.setItem(EDD_CONFIGS_KEY, JSON.stringify(DB.configs.filter(function (config) { return config.id !== 1; })));
+    } catch (error) {
+      alert("配置已添加，但浏览器存储不可用，刷新后不会保留。");
+    }
     document.getElementById("filterScene").value = "";
     document.getElementById("filterType").value = "";
     document.getElementById("filterStatus").value = "";
