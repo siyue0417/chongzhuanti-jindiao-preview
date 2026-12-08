@@ -52,7 +52,16 @@
   table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
   th, td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: left; }
   th { background: #fafafa; }
-  .record-table-wrap { overflow-x: auto; }
+  .config-table-wrap, .record-table-wrap { width: 100%; overflow-x: auto; position: relative; }
+  #configTable { min-width: 1500px; }
+  #recordTable { min-width: 1900px; }
+  #configTable th, #configTable td, #recordTable th, #recordTable td { white-space: nowrap; }
+  #configTable th:last-child, #configTable td:last-child,
+  #recordTable th:last-child, #recordTable td:last-child {
+    position: sticky; right: 0; z-index: 2; background: #fff;
+    box-shadow: -4px 0 6px rgba(31, 35, 41, .08);
+  }
+  #configTable th:last-child, #recordTable th:last-child { z-index: 3; background: #fafafa; }
   .date-range { display:flex; align-items:center; gap:8px; }
   .row > .date-range-field { flex: 0 1 340px; min-width: min(100%, 340px); }
   .config-filters > div:not(.date-range-field) { min-width: 110px; }
@@ -545,10 +554,10 @@
       </div>
     </div>
 
-    <table id="configTable">
+    <div class="config-table-wrap"><table id="configTable">
       <thead><tr><th>序号</th><th>场景</th><th>发起原因</th><th>配置标签</th><th>风险等级</th><th>所属部门</th><th>尽调类型</th><th>x(天)</th><th>状态</th><th>版本</th><th>创建人</th><th>创建时间</th><th>操作</th></tr></thead>
       <tbody></tbody>
-    </table>
+    </table></div>
 
   </div>
 </section>
@@ -672,7 +681,12 @@
   var EDD_CONFIGS_KEY = "edd_demo_configs";
 
   function cloneQuestions(qs) { return qs.map(function (q) { return Object.assign({}, q, { options: q.options.slice() }); }); }
-  function fmt(t) { return new Date(t).toLocaleString('zh-CN', { hour12: false }); }
+  function fmt(t) {
+    var date = new Date(t);
+    var pad = function (value) { return String(value).padStart(2, "0"); };
+    return date.getFullYear() + "/" + pad(date.getMonth() + 1) + "/" + pad(date.getDate()) + " " +
+      pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds());
+  }
   function normalizeConfigScene(scene) {
     return String(scene || '').trim();
   }
@@ -1269,7 +1283,7 @@
     }
     rows.forEach(function (r, index) {
       var tr = document.createElement("tr");
-      tr.innerHTML = "<td>" + (index + 1) + "</td><td>" + normalizeConfigScene(r.scene) + "</td><td>" + (r.reason || "-") + "</td><td>" + (r.config_label || "-") + "</td><td>" + (r.risk_level || "-") + "</td><td>" + (r.department || "-") + "</td><td>" + r.edd_type + "</td><td>" + r.time_window_days + "</td><td>" + statusTag(r.status) + "</td><td>v" + r.version + "</td><td>" + (r.creator || "-") + "</td><td>" + (r.created_at || "-") + "</td>" +
+      tr.innerHTML = "<td>" + (index + 1) + "</td><td>" + normalizeConfigScene(r.scene) + "</td><td>" + (r.reason || "-") + "</td><td>" + (r.config_label || "-") + "</td><td>" + (r.risk_level || "-") + "</td><td>" + (r.department || "-") + "</td><td>" + r.edd_type + "</td><td>" + r.time_window_days + "</td><td>" + statusTag(r.status) + "</td><td>v" + r.version + "</td><td>" + (r.creator || "-") + "</td><td>" + fmt(r.created_at) + "</td>" +
         '<td><button class="ghost" data-action="edit" data-id="' + r.id + '">编辑</button> <button class="ghost" data-action="delete" data-id="' + r.id + '">删除</button> <button class="ghost" data-action="status" data-id="' + r.id + '">' + (r.status === "生效中" ? "停用" : "启动") + '</button></td>';
       tbody.appendChild(tr);
     });
