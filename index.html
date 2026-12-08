@@ -669,6 +669,7 @@
   // 默认展示问卷星前 5 道题，支持删除题目和自定义新增。
   var DEFAULT_QUESTIONS = QUESTION_BANK.slice(0, 5);
   var EDD_RECORDS_KEY = "edd_demo_records";
+  var EDD_CONFIGS_KEY = "edd_demo_configs";
 
   function cloneQuestions(qs) { return qs.map(function (q) { return Object.assign({}, q, { options: q.options.slice() }); }); }
   function fmt(t) { return new Date(t).toLocaleString('zh-CN', { hour12: false }); }
@@ -713,7 +714,7 @@
         { id: 2, user_id: "u_high_filled", tag_type: "high", tag_name: "高频高风险", created_at: t },
         { id: 3, user_id: "u_mid", tag_type: "mid", tag_name: "高频中风险", created_at: t }
       ],
-      records: JSON.parse(localStorage.getItem(EDD_RECORDS_KEY) || "null") || [
+      records: [
         { id: 1, user_id: "u_high_filled", customer_no: "C202612080001", nationality: "中国", id_type: "居民身份证", id_number: "110101********1234", department: "数字消费事业部", user_phone: "138****0000", scene: "充转提", answers: [{ qid: 1, title: QUESTION_BANK[0].title, answers: ["个人日常消费/收款/付款"] }, { qid: 2, title: QUESTION_BANK[1].title, answers: ["父母/配偶/子女等家人"] }], completed_at: t - 10 * DAY, entry_status: "审核通过", edd_type: "加强" },
         { id: 2, user_id: "u_high_unfilled", customer_no: "C202612080002", nationality: "中国", id_type: "居民身份证", id_number: "310101********5678", department: "数字消费事业部", user_phone: "186****8175", scene: "充转提", answers: [{ qid: 1, title: QUESTION_BANK[0].title, answers: ["亲友间转账"] }, { qid: 2, title: QUESTION_BANK[1].title, answers: ["朋友"] }], completed_at: t - 3600000, entry_status: "待审核", edd_type: "加强" },
         { id: 3, user_id: "u_mid", customer_no: "C202612080003", nationality: "新加坡", id_type: "护照", id_number: "E12****89", department: "数字消费事业部", user_phone: "139****2684", scene: "话费充值", answers: [{ qid: 1, title: QUESTION_BANK[0].title, answers: ["做生意收款/付款"] }], completed_at: t - 7200000, entry_status: "审核驳回", edd_type: "一般" }
@@ -724,6 +725,15 @@
   }
 
   var DB = seedDB();
+  try {
+    var savedConfigs = JSON.parse(localStorage.getItem(EDD_CONFIGS_KEY) || "[]");
+    if (Array.isArray(savedConfigs) && savedConfigs.length) {
+      DB.configs = savedConfigs.concat(DB.configs.filter(function (config) {
+        return !savedConfigs.some(function (saved) { return String(saved.id) === String(config.id); });
+      }));
+      DB.nextConfigId = Math.max.apply(null, DB.configs.map(function (config) { return Number(config.id) || 0; })) + 1;
+    }
+  } catch (error) { /* 使用内置演示配置。 */ }
   if (!readStoredRecords(localStorage).length && !readStoredRecords(sessionStorage).length) {
     saveSharedRecord(DB.records[0]);
   }
@@ -747,7 +757,7 @@
     if (!cfg) {
       return { needEdd: false, reason: "无生效中的问卷配置，放行" };
     }
-    var last = DB.records.filter(function (r) { return r.user_id === userId; })
+    var last = (userId === "u_high_unfilled" ? [] : DB.records.filter(function (r) { return r.user_id === userId; }))
       .sort(function (a, b) { return b.completed_at - a.completed_at; })[0];
     if (last && (Date.now() - last.completed_at) <= cfg.time_window_days * DAY) {
       return { needEdd: false, reason: cfg.time_window_days + " 天内已填写，免填" };
@@ -1128,6 +1138,8 @@
       id: "submission-" + now + "-" + Math.random().toString(36).slice(2), user_id: qUserId, user_phone: maskPhone(currentTransferType === "翼支付账户" ? walletPhoneNumber : document.getElementById("payee").value),
       customer_no: "DEMO-" + now, nationality: "中国", id_type: "居民身份证",
       id_number: "110101********0001", department: cfg.department || "数字消费事业部",
+      customer_no: "DEMO-" + now, nationality: "中国", id_type: "居民身份证",
+      id_number: "110101********0001", department: cfg.department || "数字消费事业部",
       config_id: cfg.id, scene: cfg.scene, answers: answerDetails, completed_at: now,
       entry_status: "待审核", edd_type: cfg.edd_type, version: cfg.version, config_title: cfg.title, transfer_type: currentTransferType
     };
@@ -1298,6 +1310,7 @@
   });
   document.getElementById("searchBtn").addEventListener("click", renderConfigs);
   document.getElementById("resetFilterBtn").addEventListener("click", function () {
+    localStorage.setItem(EDD_CONFIGS_KEY, JSON.stringify(DB.configs.filter(function (config) { return config.id !== 1; })));
     document.getElementById("filterScene").value = "";
     document.getElementById("filterType").value = "";
     document.getElementById("filterStatus").value = "";
@@ -1524,6 +1537,7 @@
   // ==================== 重置 ====================
   document.getElementById("resetBtn").addEventListener("click", function () {
     DB = seedDB();
+    localStorage.removeItem(EDD_CONFIGS_KEY);
     currentUser = "u_high_unfilled";
     lastConfigId = null;
     document.getElementById("amount").value = "1000";
