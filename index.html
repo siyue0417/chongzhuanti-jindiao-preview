@@ -1545,6 +1545,8 @@
   document.getElementById("resetBtn").addEventListener("click", function () {
     DB = seedDB();
     localStorage.removeItem(EDD_CONFIGS_KEY);
+    localStorage.removeItem(EDD_RECORDS_KEY);
+    sessionStorage.removeItem(EDD_RECORDS_KEY);
     currentUser = "u_high_unfilled";
     lastConfigId = null;
     document.getElementById("amount").value = "1000";
