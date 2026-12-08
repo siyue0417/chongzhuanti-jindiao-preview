@@ -54,7 +54,10 @@
   th { background: #fafafa; }
   .record-table-wrap { overflow-x: auto; }
   .date-range { display:flex; align-items:center; gap:8px; }
-  .date-range input { min-width:0; flex:1; margin-bottom:10px; }
+  .row > .date-range-field { flex: 0 1 340px; min-width: min(100%, 340px); }
+  .config-filters > div:not(.date-range-field) { min-width: 110px; }
+  .date-range { flex-wrap: wrap; }
+  .date-range input { min-width: 150px; flex: 1; margin-bottom: 10px; }
   .date-range span { color:#667085; white-space:nowrap; }
   .record-detail { line-height: 1.5; }
   .record-question { margin: 0 0 8px; }
@@ -68,7 +71,7 @@
   .record-status.rejected { color:#c53b4b; background:#fff0f1; }
   .record-actions { display:flex; gap:6px; white-space:nowrap; }
   .record-filters { margin:14px 0; }
-  .record-filters .row > div { min-width:200px; }
+  .record-filters .row > div:not(.date-range-field) { min-width: 145px; }
   .review-modal { width:min(460px, calc(100vw - 32px)); }
   .review-modal textarea { min-height:100px; resize:vertical; }
   .review-questionnaire { max-height:38vh; overflow-y:auto; padding:12px; margin:12px 0; background:#f7f8fa; border-radius:8px; }
@@ -523,7 +526,7 @@
     <h1>新增尽职</h1>
 
     <div class="card">
-      <div class="row">
+      <div class="row config-filters">
         <div><label for="filterScene">场景</label>
           <select id="filterScene"><option value="">全部</option><option value="充转提">充转提</option><option value="话费充值">话费充值</option></select>
         </div>
@@ -564,6 +567,7 @@
         <div><label for="recordDepartmentFilter">所属部门</label><select id="recordDepartmentFilter"><option value="">全部</option><option value="数字消费事业部">数字消费事业部</option></select></div>
         <div><label for="recordSceneFilter">场景</label><select id="recordSceneFilter"><option value="">全部</option><option value="充转提">充转提</option><option value="话费充值">话费充值</option></select></div>
         <div><label for="recordStatusFilter">状态</label><select id="recordStatusFilter"><option value="">全部</option><option>待审核</option><option>审核通过</option><option>审核驳回</option></select></div>
+        <div class="date-range-field"><label>提交时间</label><div class="date-range"><input id="recordSubmittedFrom" type="date" aria-label="提交开始日期"><span>—</span><input id="recordSubmittedTo" type="date" aria-label="提交结束日期"></div></div>
       </div>
       <div class="filter-actions"><button class="primary" id="recordSearchBtn">查询</button><button class="ghost" id="recordResetBtn">重置</button></div>
     </div>
@@ -594,7 +598,7 @@
         <div><label for="f_scene">场景</label>
           <select id="f_scene" required><option value="充转提">充转提</option><option value="话费充值">话费充值</option></select>
         </div>
-        <div><label>发起原因</label><input id="f_reason" value="高频交易风险核查" required></div>
+        <div><label>发起原因</label><input id="f_reason" type="text" value="高频交易风险核查" required></div>
         <div><label for="f_department">所属部门</label><select id="f_department" required><option value="数字消费事业部">数字消费事业部</option></select></div>
         <div><label for="f_risk_level">风险等级</label><select id="f_risk_level" required><option value="高风险">高风险</option><option value="中低风险">中低风险</option></select></div>
         <div><label for="f_config_label">配置标签</label><input id="f_config_label" type="text" placeholder="请输入配置标签" required></div>
@@ -604,8 +608,8 @@
         <div><label>时间窗口 x（天）</label><input id="f_days" type="number" value="90" min="1" required></div>
       </div>
       <div class="row">
-        <div><label>问卷标题</label><input id="f_title" value="账户交易安全确认" required></div>
-        <div><label>问卷说明</label><input id="f_description" value="您好，根据国家金融监管相关要求，您近期的高频/高额交易需补充简单信息核验，全程30秒完成。所有信息仅用于合规核验，我们将严格保密。" required></div>
+        <div><label>问卷标题</label><input id="f_title" type="text" value="账户交易安全确认" required></div>
+        <div><label>问卷说明</label><input id="f_description" type="text" value="您好，根据国家金融监管相关要求，您近期的高频/高额交易需补充简单信息核验，全程30秒完成。所有信息仅用于合规核验，我们将严格保密。" required></div>
       </div>
       <div style="margin:10px 0 6px;"><label style="display:block;font-size:13px;color:#666;margin:0;">题目和选项（默认前 5 道，可编辑选项）</label></div>
       <div id="questionEditor"></div>
@@ -668,7 +672,7 @@
 
   function cloneQuestions(qs) { return qs.map(function (q) { return Object.assign({}, q, { options: q.options.slice() }); }); }
   function fmt(t) { return new Date(t).toLocaleString('zh-CN', { hour12: false }); }
-  function maskPhone(phone) { return /^\d{11}$/.test(phone) ? phone.slice(0, 3) + "****" + phone.slice(-4) : "未提供"; }
+  function maskPhone(phone) { return /^\d{11}$/.test(phone) ? phone.slice(0, 3) + "****" + phone.slice(-4) : (/^\d{3}\*{4}\d{4}$/.test(phone) ? phone : "未提供"); }
   function saveSharedRecord(record) {
     var stored = false;
     try {
@@ -701,9 +705,8 @@
     var t = Date.now();
     return {
       nextConfigId: 2,
-      nextRecordId: 2,
       configs: [
-        { id: 1, scene: "充转提", reason: "高频交易风险核查", config_label: "高频交易核验", department: "数字消费事业部", creator: "演示用户", created_at: new Date().toLocaleString("zh-CN"), risk_level: "高风险", edd_type: "加强", title: "账户交易安全确认", description: "您好，根据国家金融监管相关要求，您近期的高频/高额交易需补充简单信息核验，全程30秒完成。所有信息仅用于合规核验，我们将严格保密。", time_window_days: 90, status: "生效中", version: 1, questions: cloneQuestions(DEFAULT_QUESTIONS), created_at: t }
+        { id: 1, scene: "充转提", reason: "高频交易风险核查", config_label: "高频交易核验", department: "数字消费事业部", creator: "演示用户", risk_level: "高风险", edd_type: "加强", title: "账户交易安全确认", description: "您好，根据国家金融监管相关要求，您近期的高频/高额交易需补充简单信息核验，全程30秒完成。所有信息仅用于合规核验，我们将严格保密。", time_window_days: 90, status: "生效中", version: 1, questions: cloneQuestions(DEFAULT_QUESTIONS), created_at: t }
       ],
       tags: [
         { id: 1, user_id: "u_high_unfilled", tag_type: "high", tag_name: "高频高风险", created_at: t },
@@ -1122,13 +1125,14 @@
       return { qid: question.qid, title: question.title, answers: response ? (Array.isArray(response.answer) ? response.answer : [response.answer]) : [] };
     });
     var record = {
-      id: DB.nextRecordId, user_id: qUserId, user_phone: maskPhone(currentTransferType === "翼支付账户" ? walletPhoneNumber : document.getElementById("payee").value),
+      id: "submission-" + now + "-" + Math.random().toString(36).slice(2), user_id: qUserId, user_phone: maskPhone(currentTransferType === "翼支付账户" ? walletPhoneNumber : document.getElementById("payee").value),
+      customer_no: "DEMO-" + now, nationality: "中国", id_type: "居民身份证",
+      id_number: "110101********0001", department: cfg.department || "数字消费事业部",
       config_id: cfg.id, scene: cfg.scene, answers: answerDetails, completed_at: now,
       entry_status: "待审核", edd_type: cfg.edd_type, version: cfg.version, config_title: cfg.title, transfer_type: currentTransferType
     };
     DB.records.unshift(record);
     saveSharedRecord(record);
-    DB.nextRecordId += 1;
     showView("trade");
     showQuestionnaireToast();
   });
@@ -1224,6 +1228,12 @@
     return '<span class="tag ' + cls + '">' + status + "</span>";
   }
 
+  function matchesDateRange(timestamp, from, to) {
+    const date = new Date(timestamp).setHours(0, 0, 0, 0);
+    return (!from || date >= new Date(from + 'T00:00:00').getTime()) &&
+      (!to || date <= new Date(to + 'T00:00:00').getTime());
+  }
+
   function renderConfigs() {
     var sceneFilter = document.getElementById("filterScene").value.trim().toLocaleLowerCase();
     var typeFilter = document.getElementById("filterType").value;
@@ -1234,8 +1244,7 @@
       return (!sceneFilter || normalizeConfigScene(row.scene).toLocaleLowerCase() === sceneFilter) &&
         (!typeFilter || row.edd_type === typeFilter) &&
         (!statusFilter || row.status === statusFilter) &&
-        (!createdFrom || new Date(row.created_at).setHours(0, 0, 0, 0) >= new Date(createdFrom).setHours(0, 0, 0, 0)) &&
-        (!createdTo || new Date(row.created_at).setHours(0, 0, 0, 0) <= new Date(createdTo).setHours(0, 0, 0, 0));
+        matchesDateRange(row.created_at, createdFrom, createdTo);
     }).sort(function (a, b) { return b.id - a.id; });
     var tbody = document.querySelector("#configTable tbody");
     tbody.innerHTML = "";
@@ -1306,6 +1315,12 @@
     savedRecords.forEach(function (record) { knownIds[String(record.id)] = true; });
     sessionRecords.forEach(function (record) { if (!knownIds[String(record.id)]) savedRecords.push(record); });
     var storedRows = savedRecords.length ? savedRecords : DB.records;
+    if (savedRecords.length) {
+      var savedRecordIds = new Set(savedRecords.map(function (record) { return String(record.id); }));
+      storedRows = savedRecords.concat(DB.records.filter(function (record) {
+        return String(record.id).startsWith("submission-") && !savedRecordIds.has(String(record.id));
+      }));
+    }
     var savedIds = {};
     storedRows.forEach(function (record) { savedIds[String(record.id)] = true; });
     var mockRecordsByPhone = {};
@@ -1330,6 +1345,8 @@
     var departmentFilter = document.getElementById("recordDepartmentFilter").value;
     var sceneFilter = document.getElementById("recordSceneFilter").value;
     var statusFilter = document.getElementById("recordStatusFilter").value;
+    const submittedFrom = document.getElementById("recordSubmittedFrom").value;
+    const submittedTo = document.getElementById("recordSubmittedTo").value;
     var rows = allRows.filter(function (record) {
       var status = !record.entry_status || record.entry_status === "已提交" ? "待审核" : record.entry_status;
       return (!customerNoFilter || String(record.customer_no || "").indexOf(customerNoFilter) !== -1) &&
@@ -1339,7 +1356,8 @@
         (!idNumberFilter || String(record.id_number || "").indexOf(idNumberFilter) !== -1) &&
         (!departmentFilter || record.department === departmentFilter) &&
         (!sceneFilter || normalizeConfigScene(record.scene) === sceneFilter) &&
-        (!statusFilter || status === statusFilter);
+        (!statusFilter || status === statusFilter) &&
+        matchesDateRange(record.completed_at, submittedFrom, submittedTo);
     });
     if (!rows.length) {
       tbody.innerHTML = '<tr><td colspan="12" class="hint">暂无尽调记录</td></tr>';
@@ -1407,6 +1425,8 @@
     document.getElementById("recordDepartmentFilter").value = "";
     document.getElementById("recordSceneFilter").value = "";
     document.getElementById("recordStatusFilter").value = "";
+    document.getElementById("recordSubmittedFrom").value = "";
+    document.getElementById("recordSubmittedTo").value = "";
     renderRecords();
   });
 
@@ -1470,7 +1490,7 @@
       reason: document.getElementById("f_reason").value,
       config_label: document.getElementById("f_config_label").value.trim(),
       department: document.getElementById("f_department").value,
-      creator: "演示用户", created_at: new Date().toLocaleString("zh-CN"),
+      creator: "演示用户",
       edd_type: document.getElementById("f_type").value,
       risk_level: document.getElementById("f_risk_level").value,
       title: document.getElementById("f_title").value,
@@ -1482,6 +1502,8 @@
     document.getElementById("filterScene").value = "";
     document.getElementById("filterType").value = "";
     document.getElementById("filterStatus").value = "";
+    document.getElementById("filterCreatedFrom").value = "";
+    document.getElementById("filterCreatedTo").value = "";
     configModal.classList.remove("show");
     renderConfigs();
   });
