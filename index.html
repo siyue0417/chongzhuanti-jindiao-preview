@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>充转提尽调 Demo</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f5f6f8; color: #1f2329; }
+  .topbar { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; height: 52px; position: sticky; top: 0; }
+  .brand { font-size: 15px; font-weight: 600; }
+  .topbar nav { display: flex; align-items: center; gap: 4px; }
+  .topbar nav button { border: none; background: transparent; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 14px; color: #555; }
+  .topbar nav button.active { background: #e6f0ff; color: #2A84FF; font-weight: 500; }
+  .nav-group { position: relative; }
+  .nav-group > button { border: none; background: transparent; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 14px; color: #555; }
+  .nav-submenu { display: none; position: absolute; top: 100%; left: 0; min-width: 120px; padding: 6px; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,.12); z-index: 30; }
+  .nav-group:hover .nav-submenu, .nav-group:focus-within .nav-submenu { display: grid; }
+  .nav-submenu button { text-align: left; white-space: nowrap; }
+  .topbar .right { display: flex; align-items: center; gap: 8px; }
+  .ghost { background: #fff; border: 1px solid #d9dce1; border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; color: #555; }
+  .container { max-width: 640px; margin: 28px auto; padding: 0 16px; }
+  .container.wide { max-width: 900px; }
+  h1 { font-size: 20px; margin: 0 0 14px; }
+  h2 { font-size: 15px; margin: 26px 0 10px; }
+  .card { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.06); margin-bottom: 12px; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 13px; color: #666; margin-bottom: 8px; }
+  .user-switch { display: flex; flex-wrap: wrap; gap: 8px; }
+  .user-switch button { border: 1px solid #d9dce1; background: #fff; border-radius: 6px; padding: 7px 12px; cursor: pointer; font-size: 13px; }
+  .user-switch button.active { background: #e6f0ff; border-color: #2A84FF; color: #2A84FF; }
+  select, input[type=number], input[type=text], input[type=date], textarea { width: 100%; height: 38px; padding: 0 10px; border: 1px solid #d9dce1; border-radius: 6px; font-size: 14px; font-family: inherit; background:#fff; }
+  textarea { height:auto; min-height:100px; padding:10px; }
+  .q-option input { margin: 0; }
+  textarea { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .primary { background: #2A84FF; color: #fff; border: none; border-radius: 6px; padding: 10px 18px; font-size: 14px; cursor: pointer; }
+  .ghost, .primary { min-height:36px; }
+  .primary:hover { background: #1e58e6; }
+  .result { margin-top: 14px; font-size: 14px; min-height: 20px; }
+  .result.ok { color: #0a8a3d; }
+  .result.error { color: #d03050; }
+  .switch-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #666; }
+  .switch-row input { width: auto; }
+  .meta { background: #fff; border-radius: 8px; padding: 12px 16px; font-size: 13px; color: #666; line-height: 1.7; margin-bottom: 16px; }
+  .question { background: #fff; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; }
+  .question.invalid { border: 1px solid #d03050; }
+  .q-title { font-size: 14px; margin-bottom: 10px; }
+  .q-title .star { color: #d03050; }
+  .options label { display: block; font-size: 14px; margin: 6px 0; cursor: pointer; }
+  .error { color: #d03050; font-size: 14px; margin: 10px 0; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
+  th, td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: left; }
+  th { background: #fafafa; }
+  .record-table-wrap { overflow-x: auto; }
+  .date-range { display:flex; align-items:center; gap:8px; }
+  .date-range input { min-width:0; flex:1; margin-bottom:10px; }
+  .date-range span { color:#667085; white-space:nowrap; }
+  .record-detail { line-height: 1.5; }
+  .record-question { margin: 0 0 8px; }
+  .record-question:last-child { margin-bottom: 0; }
+  .record-question strong { display: block; font-weight: 500; }
+  .record-question span { display: block; color: #555; margin-top: 2px; }
+  .record-detail-cell { min-width: 320px; white-space: normal; }
+  .record-status { display:inline-block; padding:3px 8px; border-radius:12px; white-space:nowrap; }
+  .record-status.pending { color:#b26a00; background:#fff5df; }
+  .record-status.approved { color:#16834a; background:#e8f7ee; }
+  .record-status.rejected { color:#c53b4b; background:#fff0f1; }
+  .record-actions { display:flex; gap:6px; white-space:nowrap; }
+  .record-filters { margin:14px 0; }
+  .record-filters .row > div { min-width:200px; }
+  .review-modal { width:min(460px, calc(100vw - 32px)); }
+  .review-modal textarea { min-height:100px; resize:vertical; }
+  .review-questionnaire { max-height:38vh; overflow-y:auto; padding:12px; margin:12px 0; background:#f7f8fa; border-radius:8px; }
+  .review-decisions { display:flex; gap:10px; margin:8px 0 14px; }
+  .review-decisions button { flex:1; padding:10px; border:1px solid #d9dce1; border-radius:6px; background:#fff; cursor:pointer; }
+  .review-decisions button.active { color:#2f6bff; border-color:#2f6bff; background:#f0f5ff; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+  .tag.active { background: #e6f7ec; color: #0a8a3d; }
+  .tag.pending { background: #fff7e6; color: #b26a00; }
+  .tag.invalid { background: #f0f1f3; color: #888; }
+  .hint { color: #999; font-size: 12px; margin-top: 4px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .page-actions { display: flex; justify-content: flex-end; margin: 16px 0; }
+  .filter-actions { display: flex; gap: 8px; }
+  .config-filter-actions { justify-content:flex-end; align-items:center; margin-top:12px; }
+  .row > div { flex: 1; min-width: 160px; }
+  .row label { display: block; font-size: 13px; color: #666; margin: 4px 0 6px; }
+  .footer { text-align: center; color: #999; font-size: 12px; padding: 20px 16px 40px; line-height: 1.8; }
+  .view { display: none; }
+  .view.show { display: block; }
+  .toast { position:absolute; z-index:60; left:50%; top:50%; transform:translate(-50%,-50%); display:none; background:rgba(0,0,0,.72); color:#fff; border-radius:8px; padding:12px 18px; font-size:14px; white-space:nowrap; pointer-events:none; }
+  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 10; }
+  .modal-mask.show { display: flex; }
+  .modal { background: #fff; border-radius: 12px; padding: 24px; width: 320px; position: relative; }
+  .modal h2 { margin: 0 0 12px; font-size: 17px; }
+  .edd-modal { padding-top: 30px; }
+  .modal-close { position:absolute; top:8px; right:10px; width:30px; height:30px; border:0; background:transparent; color:#999; font-size:25px; line-height:1; cursor:pointer; }
+  .modal p { font-size: 14px; color: #555; margin: 8px 0; }
+  .modal-actions { margin-top: 18px; display: flex; gap: 10px; justify-content: flex-end; }
+  .modal-actions button { border-radius: 6px; padding: 8px 16px; cursor: pointer; font-size: 14px; }
+  #bankCancelBtn, #customCancelBtn { background: #fff; border: 1px solid #d9dce1; }
+  .modal.wide { width: 480px; max-height: 80vh; overflow: auto; }
+  .modal.config-modal { width: min(900px, calc(100vw - 32px)); max-height: 90vh; overflow-y: auto; }
+  .modal h3 { margin: 0 0 12px; font-size: 16px; }
+  .modal label { display: block; font-size: 13px; color: #666; margin: 8px 0 4px; }
+  .q-item { padding: 12px; border: 1px solid #e5e7eb; border-radius: 6px; margin-bottom: 8px; background: #fff; }
+  .q-head { display: flex; align-items: flex-start; gap: 10px; }
+  .q-idx { width: 20px; height: 20px; border-radius: 50%; background: #2A84FF; color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .q-text { flex: 1; min-width: 0; font-size: 13px; line-height: 1.5; }
+  .q-type { color: #999; font-size: 12px; }
+  .q-options { display: grid; gap: 6px; margin: 8px 0 0 30px; }
+  .q-option { display: flex; align-items: center; gap: 8px; }
+  .q-option input { flex: 1; min-width: 0; margin: 0; }
+  .q-add-option { margin: 8px 0 0 30px; }
+  .q-add-question { display:block; margin:10px 0 4px; background:#2A84FF; border-color:#2A84FF; color:#fff; }
+  .q-add-question:hover { background:#1e58e6; color:#fff; }
+  input[type=password] { width: 100%; padding: 10px; border: 1px solid #d9dce1; border-radius: 6px; font-size: 14px; }
+  .legend-bar { display: flex; gap: 14px; font-size: 12px; color: #666; margin-bottom: 10px; }
+  .legend-bar .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  .legend-bar .dot.existing { background: #94a3b8; }
+  .legend-bar .dot.new { background: #f56c6c; }
+  .badge { position: absolute; top: 0; right: 0; font-size: 11px; padding: 3px 8px; border-radius: 0 10px 0 8px; color: #fff; }
+  .badge.existing { background: #94a3b8; }
+  .badge.new { background: #f56c6c; }
+  .row-line { display: flex; justify-content: space-between; align-items: center; font-size: 14px; padding: 8px 0; border-bottom: 1px solid #f0f1f3; }
+  .row-line .muted { color: #999; }
+  .pay-amount { text-align: center; font-size: 30px; font-weight: 700; margin: 8px 0 16px; }
+  .notice-bar { background: #fff7e6; color: #b26a00; border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.5; margin-bottom: 12px; }
+  .entry { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .entry:hover { border-color: #2A84FF; }
+  .entry .t { font-size: 14px; font-weight: 500; }
+  .entry .s { font-size: 12px; color: #999; margin-top: 2px; }
+  .entry .arrow { color: #c0c4cc; }
+  .device { width: 390px; background: #0b0b0d; border-radius: 44px; padding: 12px; margin: 0 auto; box-shadow: 0 20px 50px rgba(0,0,0,.28); }
+  .screen { background: #fff; border-radius: 32px; overflow: hidden; position: relative; }
+  .statusbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px 2px; font-size: 13px; font-weight: 600; }
+  .sb-right { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+  .sb-right .lte { font-size: 12px; }
+  .signal { display: flex; align-items: flex-end; gap: 1.5px; height: 10px; }
+  .signal i { width: 3px; background: #1f2329; border-radius: 1px; display: block; }
+  .signal i:nth-child(1){height:4px} .signal i:nth-child(2){height:6px} .signal i:nth-child(3){height:8px} .signal i:nth-child(4){height:10px}
+  .battery { width: 22px; height: 11px; border: 1.5px solid #1f2329; border-radius: 3px; position: relative; }
+  .battery::before { content:''; position:absolute; right:-4px; top:2px; width:2px; height:5px; background:#1f2329; border-radius:0 2px 2px 0; }
+  .battery::after { content:''; position:absolute; left:2px; top:2px; width:60%; height:5px; background:#1f2329; border-radius:1px; }
+  .home-indicator { width: 120px; height: 5px; background: #1f2329; border-radius: 3px; margin: 12px auto 10px; }
+  .phone-page { padding: 6px 18px 12px; }
+
+  .cashier-mask { position:absolute; inset:0; z-index:25; display:flex; align-items:flex-end; background:rgba(0,0,0,.38); }
+  .cashier-sheet { width:100%; height:56%; min-height:400px; background:#fff; border-radius:16px 16px 0 0; display:flex; flex-direction:column; overflow:hidden; }
+  .cashier-sheet-title { height:54px; flex:none; display:grid; grid-template-columns:50px 1fr 50px; align-items:center; text-align:center; border-bottom:1px solid #eee; font-size:17px; }
+  .cashier-sheet-title button { border:0; background:transparent; font-size:26px; color:#333; cursor:pointer; }
+  .cashier-password-area { flex:1; min-height:100px; position:relative; padding:72px 24px 24px; }
+  .password-dots { display:flex; justify-content:center; gap:20px; }
+  .password-dots span { width:24px; height:12px; border-bottom:2px solid #222; position:relative; }
+  .password-dots span.filled::after { content:''; position:absolute; width:9px; height:9px; border-radius:50%; background:#222; left:7px; bottom:0; }
+  .forgot-password { position:absolute; right:55px; top:112px; border:0; padding:0; background:transparent; color:#ec6175; font-size:14px; }
+  .cashier-keypad { flex:none; background:#dedede; padding:10px 5px 0; }
+  .keypad-title { text-align:center; font-size:14px; font-weight:600; color:#222; margin:0 0 12px; }
+  .keypad-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .keypad-grid button { height:48px; border:0; border-radius:6px; background:#fff; color:#222; font-size:25px; font-weight:400; cursor:pointer; }
+  .keypad-grid button:active { background:#f1f1f1; }
+  .cashier-home-indicator { width:112px; height:4px; border-radius:4px; background:#111; margin:9px auto 6px; }
+  .cashier-result { position:absolute; bottom:8px; left:0; right:0; text-align:center; color:#e05263; font-size:13px; }
+
+
+
+  .wallet-page { min-height:740px; padding:8px 18px 270px; background:#fff; position:relative; }
+  .wallet-title { text-align:center; font-size:27px; font-weight:700; margin:24px 0 40px; }
+  .wallet-input-row { display:flex; align-items:center; gap:12px; height:70px; margin:0 -4px; padding:0 4px; border-bottom:1px solid #eee; }
+  .wallet-input-row label { width:76px; flex:none; font-size:16px; color:#222; }
+  .wallet-input-row input { border:0; outline:0; min-width:0; flex:1; height:100%; font:inherit; font-size:16px; }
+  .wallet-input-row input::placeholder { color:#c6c6c6; }
+  .wallet-contact-icon { color:#4388e9; font-size:22px; }
+  .wallet-note { color:#999; font-size:13px; margin:12px 0 0; }
+  .wallet-primary { width:100%; height:50px; margin-top:54px; border:0; border-radius:28px; background:#8baaf0; color:#fff; font:inherit; font-size:18px; }
+  .wallet-primary.enabled { background:#2f83f5; cursor:pointer; }
+  .wallet-primary:disabled { cursor:default; }
+  .wallet-recipient { text-align:center; margin:20px 0 42px; }
+  .wallet-avatar { width:58px; height:58px; margin:0 auto 7px; overflow:hidden; }
+  .wallet-avatar img { display:block; width:100%; height:100%; object-fit:cover; }
+  .wallet-recipient-name { font-size:22px; line-height:1.25; color:#222; }
+  .wallet-recipient-name .verify { color:#4388e9; font-size:13px; margin-left:7px; }
+  .wallet-recipient-phone { font-size:18px; color:#333; margin-top:3px; }
+  .wallet-amount-row { display:flex; align-items:center; height:72px; border-bottom:1px solid #eee; }
+  .wallet-amount-row .currency { font-size:28px; font-weight:600; }
+  .wallet-amount-row input { flex:1; min-width:0; padding:0 7px; border:0; outline:0; font-size:24px; font-weight:600; }
+  .wallet-amount-row input::placeholder { color:#ccc; font-weight:400; }
+  .wallet-clear { color:#bbb; font-size:20px; padding:4px; }
+  .wallet-limit { background:#eef5ff; color:#4388e9; padding:3px 10px; font-size:13px; }
+  .wallet-payment { height:70px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #eee; font-size:16px; }
+  .wallet-payment span:last-child { color:#888; }
+  .wallet-remark { height:44px; display:flex; align-items:center; color:#999; border-bottom:1px solid #eee; font-size:14px; }
+  .wallet-page .wallet-result { min-height:18px; margin:6px 0 0; font-size:12px; text-align:center; }
+  .wallet-confirm { width:100%; height:50px; margin-top:12px; border:0; border-radius:28px; background:#8baaf0; color:#fff; font:inherit; font-size:18px; }
+  .wallet-confirm.enabled { background:#087df5; cursor:pointer; }
+  .wallet-confirm:disabled { cursor:default; }
+  .wallet-keyboard { position:absolute; bottom:0; left:0; right:0; background:#f5f5f5; padding:5px 4px 10px; }
+  .wallet-keyboard.is-hidden { display:none; }
+  .wallet-keyboard-handle { height:26px; text-align:center; color:#999; font-size:18px; }
+  #walletAmountView .wallet-keyboard { padding:4px 4px 6px; }
+  #walletAmountView .wallet-keyboard-handle { height:20px; }
+  #walletAmountView .wallet-key-grid { gap:2px; }
+  #walletAmountView .wallet-key-grid button { height:44px; }
+  .wallet-key-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:3px; }
+  .wallet-key-grid button { height:52px; border:0; background:#fff; color:#333; font-size:22px; }
+  .wallet-key-grid .keyboard-empty { background:#f5f5f5; }
+  .wallet-key-grid .keyboard-confirm { grid-column:4; grid-row:2 / span 3; background:#f0f0f0; color:#999; font-size:15px; }
+  .wallet-key-grid .keyboard-confirm.enabled { background:#ff4d5a; color:#fff; }
+  .wallet-key-grid .wallet-keyboard-zero { grid-column:2; }
+  #walletAmountView .wallet-key-grid .wallet-keyboard-zero { grid-column:1 / span 2; }
+
+  .bank-page { min-height: 740px; padding: 8px 18px 24px; background: #fff; }
+  .bank-nav { display:flex; align-items:center; height:48px; font-size:16px; color:#333; margin:0 -6px; }
+  .bank-nav .back { font-size:25px; line-height:1; margin-right:6px; cursor:pointer; color:#444; }
+  .bank-nav .tools { margin-left:auto; color:#3185e9; border:1px solid #edf0f4; border-radius:22px; padding:4px 14px; font-size:18px; }
+  .bank-title { text-align:center; font-size:27px; font-weight:700; margin:24px 0 42px; }
+  .bank-input-row { height:70px; border-bottom:1px solid #f0f0f0; display:flex; align-items:center; gap:14px; }
+  .bank-input-row label { width:62px; flex:none; font-size:16px; color:#222; }
+  .bank-input-row input { border:0; outline:none; min-width:0; flex:1; height:100%; background:transparent; font:inherit; font-size:16px; color:#222; }
+  .bank-input-row input::placeholder { color:#c7c7c7; }
+  .bank-contact { color:#4388e9; font-size:22px; padding:6px; }
+  .bank-hint { color:#999; font-size:14px; margin-top:10px; }
+  .bank-button { border:0; border-radius:40px; height:50px; width:100%; margin-top:66px; background:#8baaf0; color:#fff; font:inherit; font-size:18px; cursor:pointer; }
+  .bank-button.enabled { background:#2f83f5; }
+  .bank-recipient { text-align:center; margin:18px 0 54px; }
+  .bank-recipient .recipient-name { font-size:30px; line-height:1.2; color:#222; }
+  .bank-recipient .recipient-number { font-size:18px; margin-top:5px; color:#333; }
+  .bank-recipient .recipient-bank { font-size:13px; color:#999; margin-top:4px; }
+  .bank-recipient .bank-mark { color:#2f83f5; margin-right:4px; }
+  .bank-amount-row { display:flex; align-items:center; border-bottom:1px solid #eee; height:70px; }
+  .bank-amount-row .currency { font-size:28px; font-weight:600; }
+  .bank-amount-row input { border:0; outline:none; flex:1; min-width:0; font-size:22px; background:transparent; padding:0 8px; }
+  .bank-amount-row input::placeholder { color:#ccc; }
+  .bank-amount-row .limit { color:#4388e9; background:#eef5ff; padding:3px 10px; font-size:13px; }
+  .bank-payment { display:flex; align-items:center; justify-content:space-between; height:76px; border-bottom:1px solid #eee; font-size:16px; }
+  .bank-payment .bank-account { color:#888; font-size:15px; }
+  .bank-payment .bank-logo { color:#d6424d; font-size:18px; }
+  .bank-arrival, .bank-remark { color:#999; font-size:14px; height:40px; display:flex; align-items:center; border-bottom:1px solid #f1f1f1; }
+  .bank-button.amount-button { margin-top:54px; }
+
+
+  .transfer-home { min-height: 640px; padding: 14px 8px 24px; background: linear-gradient(180deg, #d9e8ff 0, #f4f5f9 270px, #f4f5f9 100%); }
+  .transfer-heading { font-size: 20px; padding: 8px 4px 14px; font-weight: 500; }
+  .transfer-warning { display:flex; align-items:center; gap:8px; overflow:hidden; white-space:nowrap; height:36px; padding:0 12px; border-radius:18px; background:#fff1f1; color:#e65a66; font-size:12px; margin-bottom:10px; }
+  .warning-speaker { color:#555; font-size:14px; flex:none; }
+  .transfer-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+  .transfer-action { min-height:106px; border-radius:14px; background:#2d83f7; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; }
+  .transfer-action strong { font-size:15px; margin-top:6px; }
+  .transfer-action small { color:#d5e7ff; font-size:12px; margin-top:3px; }
+  .transfer-icon { font-size:26px; line-height:1; }
+  .transfer-shortcuts { display:grid; grid-template-columns:repeat(4,1fr); background:#fff; border-radius:14px; padding:14px 4px 12px; margin-bottom:10px; }
+  .transfer-shortcuts div { display:flex; flex-direction:column; align-items:center; gap:6px; color:#666; font-size:11px; }
+  .transfer-shortcuts span { font-size:20px; color:#444; height:26px; }
+  .recent-panel { background:#fff; border-radius:14px; min-height:132px; overflow:hidden; }
+  .recent-tabs { display:flex; align-items:center; gap:18px; padding:13px 14px 9px; }
+  .recent-tabs button { border:0; background:transparent; padding:0; color:#888; font:inherit; font-size:14px; cursor:pointer; }
+  .recent-tabs button.active { color:#222; font-weight:700; position:relative; }
+  .recent-tabs button.active::after { content:''; position:absolute; width:18px; height:3px; border-radius:3px; background:#ef5966; bottom:-7px; left:50%; transform:translateX(-50%); }
+  .recent-tabs span { margin-left:auto; color:#aaa; font-size:12px; }
+  .transfer-record { display:flex; align-items:center; gap:12px; padding:12px 14px; border-top:1px solid #f2f3f5; }
+  .transfer-record .record-avatar { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:#e7efff; color:#347fe4; font-size:14px; flex:none; }
+  .transfer-record .record-name { font-size:14px; color:#222; }
+  .transfer-record .record-meta { color:#a0a3aa; font-size:12px; margin-top:3px; }
+
+  .nav { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; padding: 8px 0 10px; }
+  .nav .back { font-weight: 400; cursor: pointer; font-size: 22px; line-height: 1; }
+  .nav .title { flex: 1; text-align: center; margin-right: 22px; }
+  .app-top { display: flex; align-items: center; gap: 10px; padding: 6px 0 12px; }
+  .app-logo { width: 34px; height: 34px; border-radius: 9px; background: #2A84FF; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; flex: none; }
+  .app-brand { font-size: 15px; font-weight: 700; }
+  .app-brand .sub { font-size: 11px; color: #999; font-weight: 400; }
+  .app-search { flex: 1; background: #f5f6fa; border-radius: 16px; padding: 7px 12px; font-size: 12px; color: #999; }
+  .app-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 6px; padding: 4px 0 14px; }
+  .app-grid .g { text-align: center; font-size: 11px; color: #333; cursor: pointer; }
+  .app-grid .g .ic { width: 42px; height: 42px; border-radius: 12px; background: #f5f6fa; display: flex; align-items: center; justify-content: center; font-size: 19px; margin: 0 auto 5px; }
+  .app-grid .g.hl .ic { background: #e6f0ff; }
+  .section-title { font-size: 13px; color: #999; margin: 14px 0 4px; }
+  .contact { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f5f6f8; }
+  .contact .avatar { width: 36px; height: 36px; border-radius: 50%; background: #e6f0ff; color: #2A84FF; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; }
+  .contact .name { font-size: 14px; font-weight: 500; }
+  .contact .meta { font-size: 12px; color: #999; margin-top: 2px; }
+  .cashier-page { background: #111214 !important; color: #fff; }
+  .cashier-page h1 { color: #fff; }
+  .cashier-page .row-line { border-bottom-color: #2a2a2c; }
+  .cashier-page .row-line .muted { color: #8a8a8e; }
+  .cashier-page .field label { color: #8a8a8e; }
+  .cashier-page .pay-amount { color: #fff; }
+  .cashier-page input { background: transparent !important; border: none !important; color: #fff; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="brand">充转提尽调 demo</span>
+  <nav>
+    <button data-view="trade" class="active">交易页</button>
+    <div class="nav-group">
+      <button type="button" aria-haspopup="true">尽职调查</button>
+      <div class="nav-submenu" aria-label="尽职调查菜单">
+        <button type="button" data-view="admin">新增尽职</button>
+        <button type="button" data-view="records">尽调记录</button>
+      </div>
+    </div>
+  </nav>
+  <div class="right">
+    <button id="resetBtn" class="ghost">重置演示数据</button>
+  </div>
+</div>
+
+<!-- ===================== 交易页（C 端） ===================== -->
+<section id="view-trade" class="view show">
+  <div class="container">
+    <!-- demo 控制（仅演示用） -->
+    <div class="card">
+      <div class="field" style="margin-bottom:10px;">
+        <label>测试用户（demo 用，模拟登录态）</label>
+        <div class="user-switch">
+          <button data-user="u_high_unfilled" class="active">高风险·未填</button>
+          <button data-user="u_high_filled">高风险·已填(10天前)</button>
+          <button data-user="u_mid">中风险</button>
+          <button data-user="u_none">无标签</button>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:10px;">
+        <label>业务场景</label>
+        <select id="scene"><option value="充转提">充转提</option><option value="话费充值">话费充值</option></select>
+      </div>
+      <div class="switch-row">
+        <input type="checkbox" id="degradeSwitch">
+        <label for="degradeSwitch" style="margin:0;">模拟尽调查询异常（降级放行）</label>
+      </div>
+    </div>
+
+    <div class="device">
+      <div class="screen">
+        <div class="statusbar">
+          <span>10:21</span>
+          <span class="sb-right"><span class="signal"><i></i><i></i><i></i><i></i></span><span class="lte">5G</span><span class="battery"></span></span>
+        </div>
+        <div id="questionnaireToast" class="toast" role="status" aria-live="polite">问卷已提交</div>
+
+        <!-- 翼支付首页（现有页面） -->
+        <div class="phone-page" id="appHomeView" style="display:none; position:relative;">
+          <div class="app-top">
+            <div class="app-logo">翼</div>
+            <div class="app-brand">会生活翼支付<div class="sub">一站式生活服务平台</div></div>
+            <div class="app-search">🔍 搜索</div>
+          </div>
+          <div class="app-grid">
+            <div class="g hl" data-nav="transferHomeView"><div class="ic">💸</div>转账</div>
+            <div class="g"><div class="ic">💳</div>代金券</div>
+            <div class="g"><div class="ic">🤝</div>收付款</div>
+            <div class="g"><div class="ic">📅</div>签到</div>
+            <div class="g"><div class="ic">📶</div>话费流量</div>
+            <div class="g"><div class="ic">📷</div>扫一扫</div>
+            <div class="g"><div class="ic">💰</div>余额查询</div>
+            <div class="g"><div class="ic">🧧</div>发红包</div>
+          </div>
+          <div class="notice-bar">【谨防诈骗】如有兼职刷单、投资理财等要求转账的，请提高警惕。</div>
+        </div>
+
+        <!-- 转账首页（现有页面） -->
+        <div id="transferHomeView" class="phone-page transfer-home">
+        <div class="transfer-heading">转账</div>
+        <div class="transfer-warning"><span class="warning-speaker">◖)))</span><span>【谨防诈骗】尊敬的用户，如有兼职刷单、投资理财等要求转账的，请提高警惕。</span></div>
+        <div class="transfer-actions">
+          <div class="transfer-action" data-nav="formPhoneView" data-type="银行卡"><span class="transfer-icon">▱</span><strong>转到银行卡</strong><small>免手续费</small></div>
+          <div class="transfer-action" data-nav="formPhoneView" data-type="翼支付账户"><span class="transfer-icon">♧</span><strong>转到翼支付账户</strong><small>安全快速到账</small></div>
+        </div>
+        <div class="transfer-shortcuts">
+          <div><span>◷</span>预约转账</div><div><span>¥</span>发红包</div><div><span>⌕</span>余额查询</div><div><span>↻</span>转账记录</div>
+        </div>
+        <div class="recent-panel">
+          <div class="recent-tabs">
+            <button class="active" data-transfer-tab="recent">最近转账</button>
+            <button data-transfer-tab="mine">我的</button>
+            <span>更多转账 ›</span>
+          </div>
+          <div id="transferList" class="transfer-list"></div>
+        </div>
+      </div>
+
+<div id="bankPhoneView" class="phone-page bank-page" style="display:none">
+        <div class="bank-nav"><span class="back" data-back="transferHomeView">‹</span><span>转账到卡</span><span class="tools">···　⊗</span></div>
+        <div class="bank-title">转到银行卡</div>
+        <div class="bank-input-row"><label for="bankRecipientName">姓名</label><input id="bankRecipientName" type="text" placeholder="收款人姓名"><span class="bank-contact">♙</span></div>
+        <div class="bank-input-row"><label for="bankCardNumber">卡号</label><input id="bankCardNumber" type="text" inputmode="numeric" placeholder="收款人储蓄卡号"></div>
+        <div class="bank-hint">转到银行卡仅支持转到本人银行卡</div>
+        <button class="bank-button" id="bankNextBtn" disabled>下一步</button>
+      </div>
+
+      <div id="bankAmountView" class="phone-page bank-page" style="display:none">
+        <div class="bank-nav"><span class="back" data-back="bankPhoneView">‹</span><span class="tools">···　⊗</span></div>
+        <div class="bank-recipient"><div class="recipient-name" id="bankRecipientDisplay">收款人</div><div class="recipient-number" id="bankCardDisplay">•••• •••• ••••</div><div class="recipient-bank"><span class="bank-mark">◉</span><span id="bankNameDisplay">银行卡</span></div></div>
+        <div class="bank-amount-row"><span class="currency">¥</span><input id="bankAmount" type="number" min="0.01" step="0.01" placeholder="免手续费"><span class="limit">限额</span></div>
+        <div class="bank-payment"><span>付款方式</span><span class="bank-account"><span class="bank-logo">▲</span> 招商银行(3585)　›</span></div>
+        <div class="bank-arrival">预计2小时内到账 ▦</div>
+        <div class="bank-remark">添加备注</div>
+        <button class="bank-button amount-button" id="bankConfirmBtn" disabled>确认转账</button>
+        <div id="bankResult" class="result"></div>
+      </div>
+
+<div id="walletPhoneView" class="phone-page wallet-page" style="display:none">
+        <div class="bank-nav"><span class="back" data-back="transferHomeView">‹</span><span>转账到账户</span><span class="tools">···　⊗</span></div>
+        <div class="wallet-title">转到翼支付账户</div>
+        <div class="wallet-input-row"><label for="walletPhone">对方账户</label><input id="walletPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="请输入手机号码"><span class="wallet-contact-icon">♙</span></div>
+        <div class="wallet-note">转账成功后,资金将不可退回,请谨慎转给陌生人　ⓘ</div>
+        <button id="walletNextBtn" class="wallet-primary" disabled>下一步</button>
+        <div class="wallet-keyboard">
+          <div class="wallet-keyboard-handle">⌄</div>
+          <div class="wallet-key-grid">
+            <button data-wallet-key="1">1</button><button data-wallet-key="2">2</button><button data-wallet-key="3">3</button><button data-wallet-key="del">⌫</button>
+            <button data-wallet-key="4">4</button><button data-wallet-key="5">5</button><button data-wallet-key="6">6</button><button class="keyboard-confirm" id="walletPhoneKeyboardDone">确定</button>
+            <button data-wallet-key="7">7</button><button data-wallet-key="8">8</button><button data-wallet-key="9">9</button>
+            <button class="keyboard-empty" aria-hidden="true"></button><button class="wallet-keyboard-zero" data-wallet-key="0">0</button><button class="keyboard-empty" aria-hidden="true"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="walletAmountView" class="phone-page wallet-page" style="display:none">
+        <div class="bank-nav"><span class="back" data-back="walletPhoneView">‹</span><span></span><span class="tools">···　⊗</span></div>
+        <div class="wallet-recipient"><div class="wallet-avatar"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAkACQAAD/4QCARXhpZgAATU0AKgAAAAgABAEaAAUAAAABAAAAPgEbAAUAAAABAAAARgEoAAMAAAABAAIAAIdpAAQAAAABAAAATgAAAAAAAACQAAAAAQAAAJAAAAABAAOgAQADAAAAAQABAACgAgAEAAAAAQAAAESgAwAEAAAAAQAAAEQAAAAA/8AAEQgARABEAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMAAgICAgICAwICAwUDAwMFBgUFBQUGCAYGBgYGCAoICAgICAgKCgoKCgoKCgwMDAwMDA4ODg4ODw8PDw8PDw8PD//bAEMBAgICBAQEBwQEBxALCQsQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEP/dAAQABf/aAAwDAQACEQMRAD8A818b6a8njHXHxw1/cnj3lauXXQpZDnovvXsPiiwurnxTrbQIGxfXOcj/AKaNU+k+Drici61CRUi/ujqPwr9ypVKahFW6LofmtWUnNnnSaDHd6fFp9opknLEkjoAfU1xGoaRLZStG/UEj8q+gdPsYbe7kIbEa7gW+7gV5jraR3V/PJECELELnuBWlCp7xlVnLuedpas/3evpV+PT3t5FMq5I5wea2obMLhvSpXtjI27qa9FWZxqq76nNi0y/zc5qX7AOwroks8EHFWltM1qUqpyf2Bf7tH2BPSuuFn7Uv2P2rjeCpt3cTVYldz//Q9X1rRVtvEGs3twdkS3Fy2B1J8xsVxMmou0LC0jEQccsxG41654i0o6h4o1OCfIQ3MvJJx989q5i/8LfvHgslVmh6tg8/Sv2OjVjyK76HwNWzk7Hjs9jqupnyIQzHPbiuf1LQ5rBzC+Gbvzkivar3S9R0+LzElHmkchByv1Ncw+h6jOqvvy0h+bIFdkKnY4K1J7M8iNk+eRipY7Ft3SvVL/w4tqFCyCRj1x2PpVCPSn5G3n/HmuuFfXU4XRaOGFjyOBU6WHt+ld0ujP8A5FXU0YjkjNdKqLuTyM4Aaef7tL/Zx/u16OulEDBFO/sz2o9p5lfVpPU//9H6213w7P8A2zqDheWnlOcerHpWGulyo213b6CvoHVdPEmoXZA5Mrn/AMeNYUlmtmplMIOOuBkk+1fo0szhGClLRI+OnhG52R5S3heS8iJVQg67RyT7nNc9ceHLtlEATJHQIP517NFbvfSkrau6Z5/gA+vU1mahcXAvVstLszFaw4MzICS57EHGTj0zXz+K40hBN09T2sPw1Un/ABNDxhvCGoyviWI7j03Y6Uln4B1PE+223mSQuCrF8jao5HbkdBxjB7173pk1jYGTZcqT1KlTux6DJFdMNW0+WDfDOrELkHgZ/CvEfH+Lck+VWPUjwhh1Hlu/U+X38LXcBxNAyfUEVImhMAcoRXud7qdpeQSwTL5pTncBnaewqqmjo8Syp8wYZBFfZ8PcVfW4tz91o+Zzfh36u1yttM8W/sNz2/Sj+wn9P0r2r+xD/cP60f2J/sH9a+gebLueUsHKx//S+xfEXxrfT9R1BR4WvZfIuZY/kkhyyq5G7G/Pbp1rXi1LV/F0VteWVtJpn3S0cxD4U9QAv8Xvmtt/B9oNZvZ7jBL3EjAZ65cnmujDRWSeRbgDb0ArzK+Z1pRcG9D1KOW042mnqY2rk6HpjGN2EvQ4wCM+tfKXiG0+J8GptqnhfXWSK9nYvbyxrNHEgbggOcg45wvfuO/0b4gsDcOrJK6OSevPWuQOlOsm95BKJPlZT0/KvIc2ehBnzjofxe8R6aZNA8XWz3urQ3Vysk1laylJVjAK4+UjOGHau30z4n6veRfZo9Jvd7IcNJAxVCTgZXy8n6Cu2j8H6PBdGUQxqzE/dULsU9RwOlbVn4B8JWmpvqraarXkp3CTfI20hcZVS21TjjgCpuN73MDTPFuv28bwatZkkR4jKQFYyD1JAyATwR+R55r1bwr4ttrqwiFzbvCFYqrkcEZPUHkYrJtPDGgWlr9ls7YJHu8xgGY5Y9zk09bG00yHy4IRCjOXKr03OeSee9deExtShLmpmGJw8aseWZ6Sut6PyDMvB96d/bWjf89l/WvM0Wzxl8An2p22x9R+Rr2VxBU7Hk/2RTWh/9P9L9eX7Ld3ixE8yvycZ+8a5KJmOXLEtXYeJ/8Aj+u/+ur/AMzXHQ/dNeBWWp68GUrv5/mbqKwZ418t2X5D144reufumsWf/UtWKWjNL6mWIlXpnmrNlI6qyZyARjPaoz2/CltP4vwqLG1zVjuJEBYdRVSaeSUlXOQQM8e9SD7jVWb7/wCFFguZm51yAxpfMk/vmmnqaSrsjBvU/9k=" alt=""></div><div class="wallet-recipient-name" id="walletNameDisplay">*竹 <span class="verify">校验姓名</span></div><div class="wallet-recipient-phone" id="walletPhoneDisplay">186****8175</div></div>
+        <div class="wallet-amount-row"><span class="currency">¥</span><input id="walletAmount" type="text" inputmode="decimal" placeholder="免手续费"><span class="wallet-clear" id="walletAmountClear">⊗</span><span class="wallet-limit">限额</span></div>
+        <div class="wallet-payment"><span>付款方式</span><span>◉ 浦发银行(3402)　›</span></div>
+        <div class="wallet-remark">添加备注</div>
+        <div id="walletResult" class="result wallet-result"></div>
+        <button id="walletConfirmBtn" class="wallet-confirm" disabled>确认转账</button>
+        <div class="wallet-keyboard">
+          <div class="wallet-keyboard-handle">⌄</div>
+          <div class="wallet-key-grid">
+            <button data-wallet-key="1">1</button><button data-wallet-key="2">2</button><button data-wallet-key="3">3</button><button data-wallet-key="del">⌫</button>
+            <button data-wallet-key="4">4</button><button data-wallet-key="5">5</button><button data-wallet-key="6">6</button><button class="keyboard-confirm" id="walletAmountKeyboardDone">确定</button>
+            <button data-wallet-key="7">7</button><button data-wallet-key="8">8</button><button data-wallet-key="9">9</button>
+            <button class="keyboard-empty" aria-hidden="true"></button><button class="wallet-keyboard-zero" data-wallet-key="0">0</button><button data-wallet-key=".">.</button>
+          </div>
+        </div>
+      </div>
+
+        <!-- 转账到账户：填手机号（现有页面） -->
+        <div class="phone-page" id="formPhoneView" style="display:none; position:relative;">
+          <div class="nav"><span class="back" data-back="transferHomeView">‹</span><span class="title">转账到账户</span></div>
+          <div class="field"><label>转到翼支付账户</label></div>
+          <div class="field">
+            <label>对方账户（手机号）</label>
+            <input id="payee" type="text" placeholder="请输入手机号码" value="186****8175">
+          </div>
+          <div class="notice-bar">转账成功后，资金将不可退回，请谨慎向陌生人转账。</div>
+          <button id="nextBtn" class="primary">下一步</button>
+        </div>
+
+        <!-- 转账到账户：校验+金额（现有页面） -->
+        <div class="phone-page" id="formAmountView" style="display:none; position:relative;">
+          <div class="nav"><span class="back" data-back="formPhoneView">‹</span><span class="title">转账到账户</span></div>
+          <div class="field">
+            <label>对方账户</label>
+            <div style="font-size:15px;font-weight:600;">*竹 <span style="color:#0a8a3d;font-size:13px;">✓ 校验姓名</span></div>
+            <div style="color:#999;font-size:13px;margin-top:4px;">186****8175</div>
+          </div>
+          <div class="field" style="margin-top:16px;">
+            <label>金额</label>
+            <input id="amount" type="number" placeholder="0.00" value="1000">
+          </div>
+          <div class="row-line"><span>付款方式</span><span class="muted">浦发银行（3402）</span></div>
+          <div class="row-line"><span>添加备注</span><span class="muted">无需备注</span></div>
+          <button id="submitBtn" class="primary">确认转账</button>
+          <div id="result" class="result"></div>
+        </div>
+
+<div id="cashierView" class="cashier-mask" style="display:none">
+        <div class="cashier-sheet">
+          <div class="cashier-sheet-title"><button id="backForm" aria-label="返回">‹</button><strong>请输入支付密码</strong><span></span></div>
+          <div class="cashier-password-area">
+            <div class="password-dots" id="passwordDots"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <button class="forgot-password" id="forgotPasswordBtn">忘记密码?</button>
+            <input id="pwd" type="password" inputmode="numeric" maxlength="6" hidden>
+            <div id="payResult" class="cashier-result"></div>
+          </div>
+          <div class="cashier-keypad">
+            <div class="keypad-title">翼支付安全输入</div>
+            <div class="keypad-grid" id="keypad">
+              <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+              <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+              <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+              <span></span><button data-k="0">0</button><button data-k="del" aria-label="删除">⌫</button>
+            </div>
+            <div class="cashier-home-indicator"></div>
+          </div>
+        </div>
+      </div>
+
+                <div class="home-indicator"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 问卷页 ===================== -->
+<section id="view-questionnaire" class="view">
+  <div class="container">
+    <div class="device">
+      <div class="screen">
+        <div class="statusbar">
+          <span>10:21</span>
+          <span class="sb-right"><span class="signal"><i></i><i></i><i></i><i></i></span><span class="lte">5G</span><span class="battery"></span></span>
+        </div>
+        <div class="phone-page" style="position:relative;">
+          <h1 id="title">尽调问卷</h1>
+          <div id="meta" class="meta"></div>
+          <div id="form"></div>
+          <div id="error" class="error"></div>
+          <button id="submitQBtn" class="primary">提交</button>
+          <button id="backBtn" class="ghost" style="margin-top:8px;">返回</button>
+        </div>
+        <div class="home-indicator"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 配置后台 ===================== -->
+<section id="view-admin" class="view">
+  <div class="container wide">
+    <h1>新增尽职</h1>
+
+    <div class="card">
+      <div class="row">
+        <div><label for="filterScene">场景</label>
+          <select id="filterScene"><option value="">全部</option><option value="充转提">充转提</option><option value="话费充值">话费充值</option></select>
+        </div>
+        <div><label for="filterType">尽调类型</label>
+          <select id="filterType"><option value="">全部</option><option>加强</option><option>一般</option></select>
+        </div>
+        <div><label for="filterStatus">状态</label>
+          <select id="filterStatus"><option value="">全部</option><option>生效中</option><option>待启动</option><option>停用</option><option>已失效</option></select>
+        </div>
+        <div class="date-range-field"><label>创建时间</label><div class="date-range"><input id="filterCreatedFrom" type="date" aria-label="创建开始日期"><span>—</span><input id="filterCreatedTo" type="date" aria-label="创建结束日期"></div></div>
+      </div>
+      <div class="filter-actions config-filter-actions">
+        <button class="primary" id="searchBtn">查询</button>
+        <button class="ghost" id="resetFilterBtn">重置</button>
+        <button class="primary" id="openConfigBtn">新增尽调</button>
+      </div>
+    </div>
+
+    <table id="configTable">
+      <thead><tr><th>序号</th><th>场景</th><th>发起原因</th><th>配置标签</th><th>风险等级</th><th>所属部门</th><th>尽调类型</th><th>x(天)</th><th>状态</th><th>版本</th><th>创建人</th><th>创建时间</th><th>操作</th></tr></thead>
+      <tbody></tbody>
+    </table>
+
+  </div>
+</section>
+
+<section id="view-records" class="view">
+  <div class="container wide">
+    <h1>尽调记录</h1>
+    <p class="hint">记录保存在当前浏览器中，用于本地演示。</p>
+    <div class="card record-filters">
+      <div class="row">
+        <div><label for="recordCustomerNoFilter">客户编号</label><input id="recordCustomerNoFilter" type="text" placeholder="输入客户编号"></div>
+        <div><label for="recordPhoneFilter">手机号</label><input id="recordPhoneFilter" type="text" inputmode="numeric" placeholder="输入手机号或脱敏手机号"></div>
+        <div><label for="recordNationalityFilter">客户国籍</label><input id="recordNationalityFilter" type="text" placeholder="输入客户国籍"></div>
+        <div><label for="recordIdTypeFilter">证件类型</label><select id="recordIdTypeFilter"><option value="">全部</option><option value="居民身份证">居民身份证</option><option value="护照">护照</option></select></div>
+        <div><label for="recordIdNumberFilter">客户证件号</label><input id="recordIdNumberFilter" type="text" placeholder="输入证件号或脱敏证件号"></div>
+        <div><label for="recordDepartmentFilter">所属部门</label><select id="recordDepartmentFilter"><option value="">全部</option><option value="数字消费事业部">数字消费事业部</option></select></div>
+        <div><label for="recordSceneFilter">场景</label><select id="recordSceneFilter"><option value="">全部</option><option value="充转提">充转提</option><option value="话费充值">话费充值</option></select></div>
+        <div><label for="recordStatusFilter">状态</label><select id="recordStatusFilter"><option value="">全部</option><option>待审核</option><option>审核通过</option><option>审核驳回</option></select></div>
+      </div>
+      <div class="filter-actions"><button class="primary" id="recordSearchBtn">查询</button><button class="ghost" id="recordResetBtn">重置</button></div>
+    </div>
+    <div class="record-table-wrap"><table id="recordTable">
+      <thead><tr><th>客户编号</th><th>客户手机号（脱敏）</th><th>客户国籍</th><th>证件类型</th><th>客户证件号（脱敏）</th><th>所属部门</th><th>场景</th><th>提交内容（问题及答案）</th><th>提交时间</th><th>尽调类型</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
+</section>
+
+<div id="reviewModal" class="modal-mask">
+  <div class="modal review-modal">
+    <h3>审核结果</h3>
+    <p id="reviewRecordPhone" class="hint"></p>
+    <div id="reviewQuestionnaire" class="review-questionnaire"></div>
+    <label>审核结果</label>
+    <div class="review-decisions"><button type="button" data-decision="审核通过">审核通过</button><button type="button" data-decision="审核驳回">审核驳回</button></div>
+    <div id="reviewReasonWrap" hidden><label for="reviewReason">驳回原因</label><textarea id="reviewReason" placeholder="请填写驳回原因"></textarea></div>
+    <div class="modal-actions"><button class="ghost" id="cancelReviewBtn">取消</button><button class="primary" id="submitReviewBtn">确认</button></div>
+  </div>
+</div>
+
+<div id="configModal" class="modal-mask">
+  <div class="modal config-modal">
+    <h3>新增尽调配置</h3>
+    <div class="card">
+      <div class="row">
+        <div><label for="f_scene">场景</label>
+          <select id="f_scene" required><option value="充转提">充转提</option><option value="话费充值">话费充值</option></select>
+        </div>
+        <div><label>发起原因</label><input id="f_reason" value="高频交易风险核查" required></div>
+        <div><label for="f_department">所属部门</label><select id="f_department" required><option value="数字消费事业部">数字消费事业部</option></select></div>
+        <div><label for="f_risk_level">风险等级</label><select id="f_risk_level" required><option value="高风险">高风险</option><option value="中低风险">中低风险</option></select></div>
+        <div><label for="f_config_label">配置标签</label><input id="f_config_label" type="text" placeholder="请输入配置标签" required></div>
+        <div><label>尽调类型</label>
+          <select id="f_type" required><option value="加强">加强</option><option value="一般">一般</option></select>
+        </div>
+        <div><label>时间窗口 x（天）</label><input id="f_days" type="number" value="90" min="1" required></div>
+      </div>
+      <div class="row">
+        <div><label>问卷标题</label><input id="f_title" value="账户交易安全确认" required></div>
+        <div><label>问卷说明</label><input id="f_description" value="您好，根据国家金融监管相关要求，您近期的高频/高额交易需补充简单信息核验，全程30秒完成。所有信息仅用于合规核验，我们将严格保密。" required></div>
+      </div>
+      <div style="margin:10px 0 6px;"><label style="display:block;font-size:13px;color:#666;margin:0;">题目和选项（默认前 5 道，可编辑选项）</label></div>
+      <div id="questionEditor"></div>
+      <div class="hint">同一场景下，每种尽调类型各允许一条「生效中」；生效配置需先停用，才可编辑或删除。</div>
+    </div>
+    <div class="modal-actions">
+      <button class="ghost" id="cancelConfigBtn">取消</button>
+      <button class="primary" id="addBtn">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal" class="modal-mask">
+  <div class="modal edd-modal">
+    <button id="closeEddModalBtn" class="modal-close" aria-label="关闭">×</button>
+    <h2>温馨提示</h2>
+    <p>为保障您的账户安全，请先完成尽调问卷后再继续交易</p>
+    <div class="modal-actions">
+      <button id="gotoBtn" class="primary">去填写</button>
+    </div>
+  </div>
+</div>
+
+<div id="customModal" class="modal-mask">
+  <div class="modal wide">
+    <h3>自定义新增题目</h3>
+    <label>题目</label><input id="customTitle" type="text">
+    <label>选项（每行一个）</label><textarea id="customOptions" rows="5"></textarea>
+    <div class="modal-actions">
+      <button id="customCancelBtn">取消</button>
+      <button id="customOkBtn" class="primary">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  演示链路：交易页选「高风险·未填」→ 填金额点提交 → 弹窗 → 去填写 → 作答提交 → 返回交易页再提交 → 放行。<br>
+  数据为内存态模拟（等价后端 4 张表），刷新页面即恢复初始状态。
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ==================== 模拟数据（等价后端 SQLite 4 张表） ====================
+  var DAY = 86400000;
+
+  // 默认题目：问卷星《账户交易安全确认》前 5 道多选题。
+  var QUESTION_BANK = [
+    { qid: 1, title: "您近期使用翼支付账户充值/转账/提现的主要用途是？", type: "checkbox", required: true, options: ["个人日常消费/收款/付款", "做生意收款/付款", "亲友间转账", "自己名下账户间转账", "借款及还款", "参加平台活动/任务", "退款、取消订单", "帮别人收款/付款，或帮别人走账（代收代付/过账）", "其他"] },
+    { qid: 2, title: "您的主要转账/提现交易对象是？", type: "checkbox", required: true, options: ["自己名下其他账户", "父母/配偶/子女等家人", "朋友", "客户/供应商", "合作方/平台商户", "自己公司/员工", "其他"] },
+    { qid: 3, title: "您近期经常“充值后又提现、再充值再提现”，主要原因是？", type: "checkbox", required: true, options: ["参与平台活动/优惠活动", "代收代付（帮别人过账/走账）", "在自己名下账户内周转", "其他"] },
+    { qid: 4, title: "您的账户充值和提现金额较为接近，账户资金留存较少，主要原因是？", type: "checkbox", required: true, options: ["参与平台活动/优惠活动", "帮别人收款后转出", "把收到的钱归集/分给不同人（资金归集/分账结算）", "其他"] },
+    { qid: 5, title: "您向同一人或同一商户转出资金，随后对方又多笔转回，主要原因是？", type: "checkbox", required: true, options: ["参与平台活动/优惠活动", "借款及还款", "业务往来/合同结算", "押金/保证金退回", "其他"] },
+  ];
+
+  // 默认展示问卷星前 5 道题，支持删除题目和自定义新增。
+  var DEFAULT_QUESTIONS = QUESTION_BANK.slice(0, 5);
+  var EDD_RECORDS_KEY = "edd_demo_records";
+
+  function cloneQuestions(qs) { return qs.map(function (q) { return Object.assign({}, q, { options: q.options.slice() }); }); }
+  function fmt(t) { return new Date(t).toLocaleString('zh-CN', { hour12: false }); }
+  function maskPhone(phone) { return /^\d{11}$/.test(phone) ? phone.slice(0, 3) + "****" + phone.slice(-4) : "未提供"; }
+  function saveSharedRecord(record) {
+    var stored = false;
+    try {
+      var records = JSON.parse(localStorage.getItem(EDD_RECORDS_KEY) || "[]");
+      records.unshift(record);
+      localStorage.setItem(EDD_RECORDS_KEY, JSON.stringify(records));
+      stored = true;
+    } catch (error) {
+      console.warn("本地存储不可用，改用当前浏览器会话保存演示记录", error);
+    }
+    try {
+      var fileRecords = JSON.parse(sessionStorage.getItem(EDD_RECORDS_KEY) || "[]");
+      fileRecords.unshift(record);
+      sessionStorage.setItem(EDD_RECORDS_KEY, JSON.stringify(fileRecords));
+      stored = true;
+    } catch (error) {
+      console.warn("本地演示记录无法写入 sessionStorage", error);
+    }
+    if (!stored) console.warn("当前浏览器禁用了本地存储，提交记录无法跨页面保留。");
+  }
+  function readStoredRecords(storage) {
+    try {
+      return JSON.parse(storage.getItem(EDD_RECORDS_KEY) || "[]");
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function seedDB() {
+    var t = Date.now();
+    return {
+      nextConfigId: 2,
+      nextRecordId: 2,
+      configs: [
+        { id: 1, scene: "充转提", reason: "高频交易风险核查", config_label: "高频交易核验", department: "数字消费事业部", creator: "演示用户", created_at: new Date().toLocaleString("zh-CN"), risk_level: "高风险", edd_type: "加强", title: "账户交易安全确认", description: "您好，根据国家金融监管相关要求，您近期的高频/高额交易需补充简单信息核验，全程30秒完成。所有信息仅用于合规核验，我们将严格保密。", time_window_days: 90, status: "生效中", version: 1, questions: cloneQuestions(DEFAULT_QUESTIONS), created_at: t }
+      ],
+      tags: [
+        { id: 1, user_id: "u_high_unfilled", tag_type: "high", tag_name: "高频高风险", created_at: t },
+        { id: 2, user_id: "u_high_filled", tag_type: "high", tag_name: "高频高风险", created_at: t },
+        { id: 3, user_id: "u_mid", tag_type: "mid", tag_name: "高频中风险", created_at: t }
+      ],
+      records: JSON.parse(localStorage.getItem(EDD_RECORDS_KEY) || "null") || [
+        { id: 1, user_id: "u_high_filled", customer_no: "C202612080001", nationality: "中国", id_type: "居民身份证", id_number: "110101********1234", department: "数字消费事业部", user_phone: "138****0000", scene: "充转提", answers: [{ qid: 1, title: QUESTION_BANK[0].title, answers: ["个人日常消费/收款/付款"] }, { qid: 2, title: QUESTION_BANK[1].title, answers: ["父母/配偶/子女等家人"] }], completed_at: t - 10 * DAY, entry_status: "审核通过", edd_type: "加强" },
+        { id: 2, user_id: "u_high_unfilled", customer_no: "C202612080002", nationality: "中国", id_type: "居民身份证", id_number: "310101********5678", department: "数字消费事业部", user_phone: "186****8175", scene: "充转提", answers: [{ qid: 1, title: QUESTION_BANK[0].title, answers: ["亲友间转账"] }, { qid: 2, title: QUESTION_BANK[1].title, answers: ["朋友"] }], completed_at: t - 3600000, entry_status: "待审核", edd_type: "加强" },
+        { id: 3, user_id: "u_mid", customer_no: "C202612080003", nationality: "新加坡", id_type: "护照", id_number: "E12****89", department: "数字消费事业部", user_phone: "139****2684", scene: "话费充值", answers: [{ qid: 1, title: QUESTION_BANK[0].title, answers: ["做生意收款/付款"] }], completed_at: t - 7200000, entry_status: "审核驳回", edd_type: "一般" }
+      ],
+      transferRecords: [],
+      degrade_log: []
+    };
+  }
+
+  var DB = seedDB();
+  if (!readStoredRecords(localStorage).length && !readStoredRecords(sessionStorage).length) {
+    saveSharedRecord(DB.records[0]);
+  }
+  var DEMO_RECORD_MOCKS = [
+    { id: "mock-101", customer_no: "C202612080101", nationality: "中国", id_type: "居民身份证", id_number: "320101********3721", department: "数字消费事业部", user_phone: "186****8175", scene: "充转提", answers: [{ qid: 1, title: QUESTION_BANK[0].title, answers: ["亲友间转账"] }, { qid: 2, title: QUESTION_BANK[1].title, answers: ["朋友"] }], completed_at: Date.now() - 3600000, entry_status: "待审核", edd_type: "加强" },
+    { id: "mock-102", customer_no: "C202612080102", nationality: "新加坡", id_type: "护照", id_number: "E12****89", department: "数字消费事业部", user_phone: "139****2684", scene: "话费充值", answers: [{ qid: 1, title: QUESTION_BANK[0].title, answers: ["做生意收款/付款"] }], completed_at: Date.now() - 7200000, entry_status: "审核通过", edd_type: "一般" },
+    { id: "mock-103", customer_no: "C202612080103", nationality: "中国", id_type: "居民身份证", id_number: "440101********9012", department: "数字消费事业部", user_phone: "137****4092", scene: "充转提", answers: [{ qid: 1, title: QUESTION_BANK[0].title, answers: ["参加平台活动/任务"] }, { qid: 2, title: QUESTION_BANK[1].title, answers: ["合作方/平台商户"] }], completed_at: Date.now() - 10800000, entry_status: "审核驳回", edd_type: "加强" }
+  ];
+
+  // ==================== 核心判定（等价后端 /api/edd/check） ====================
+  function checkEdd(userId, scene, degrade) {
+    if (degrade) {
+      DB.degrade_log.push({ user_id: userId, scene: scene, error: "模拟：尽调查询异常", created_at: Date.now() });
+      return { needEdd: false, degraded: true, reason: "服务异常，降级放行（已记降级日志，下次继续拦截）" };
+    }
+    var tag = DB.tags.filter(function (t) { return t.user_id === userId; })[0];
+    if (!tag || tag.tag_type !== "high") {
+      return { needEdd: false, reason: "未命中高风险标签，放行" };
+    }
+    var cfg = DB.configs.filter(function (c) { return c.status === "生效中"; }).sort(function (a, b) { return b.id - a.id; })[0];
+    if (!cfg) {
+      return { needEdd: false, reason: "无生效中的问卷配置，放行" };
+    }
+    var last = DB.records.filter(function (r) { return r.user_id === userId; })
+      .sort(function (a, b) { return b.completed_at - a.completed_at; })[0];
+    if (last && (Date.now() - last.completed_at) <= cfg.time_window_days * DAY) {
+      return { needEdd: false, reason: cfg.time_window_days + " 天内已填写，免填" };
+    }
+    return { needEdd: true, reason: "命中高风险标签且有效期内未填写", configId: cfg.id };
+  }
+
+  // ==================== 视图切换 ====================
+  var currentUser = "u_high_unfilled";
+  var lastConfigId = null;
+  var activeQuestionnaireConfig = null;
+  var currentTransferType = "翼支付账户";
+  var bankRecipientName = "";
+  var bankCardNumber = "";
+  var walletPhoneNumber = "";
+  var walletRecipientName = "方竹";
+  var activeWalletInput = null;
+  var transferRecorded = false;
+  var activeTransferTab = "recent";
+  var activeTransferResultId = "result";
+
+  function showView(name) {
+    document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("show"); });
+    document.getElementById("view-" + name).classList.add("show");
+    document.querySelectorAll(".topbar nav button[data-view]").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.view === name);
+    });
+    if (name === "admin") renderAdmin();
+    if (name === "records") renderRecords();
+  }
+
+  document.querySelectorAll(".topbar nav button[data-view]").forEach(function (btn) {
+    btn.addEventListener("click", function () { showView(btn.dataset.view); });
+  });
+
+  // ==================== 交易页 ====================
+  document.querySelectorAll(".user-switch button").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelectorAll(".user-switch button").forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      currentUser = btn.dataset.user;
+      setResult("");
+    });
+  });
+
+  function setResult(text, cls) {
+    var el = document.getElementById("result");
+    el.textContent = text;
+    el.className = "result" + (cls ? " " + cls : "");
+  }
+
+  // ==================== 交易页（手机壳内多页切换） ====================
+  var PHONE_VIEWS = ["appHomeView", "transferHomeView", "formPhoneView", "formAmountView", "bankPhoneView", "bankAmountView", "walletPhoneView", "walletAmountView"];
+
+  function phoneShowView(id) {
+    if (PHONE_VIEWS.indexOf(id) === -1) return;
+    PHONE_VIEWS.forEach(function (v) {
+      document.getElementById(v).style.display = (v === id) ? "block" : "none";
+    });
+  }
+
+  var questionnaireToastTimer = null;
+  function showQuestionnaireToast() {
+    var toast = document.getElementById("questionnaireToast");
+    clearTimeout(questionnaireToastTimer);
+    toast.style.display = "block";
+    questionnaireToastTimer = setTimeout(function () { toast.style.display = "none"; }, 1000);
+  }
+
+  document.querySelectorAll(".user-switch button").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelectorAll(".user-switch button").forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      currentUser = btn.dataset.user;
+      setResult("");
+    });
+  });
+
+  function setResult(text, cls) {
+    var el = document.getElementById("result");
+    el.textContent = text;
+    el.className = "result" + (cls ? " " + cls : "");
+  }
+
+  // 通用导航
+  document.querySelectorAll("#view-trade [data-nav]").forEach(function (el) {
+    el.addEventListener("click", function () {
+      if (el.dataset.type) currentTransferType = el.dataset.type;
+      if (el.dataset.type === "银行卡") phoneShowView("bankPhoneView");
+      else if (el.dataset.type === "翼支付账户") phoneShowView("walletPhoneView");
+      else phoneShowView(el.dataset.nav);
+    });
+  });
+
+  function renderTransferList() {
+    var list = document.getElementById("transferList");
+    list.innerHTML = "";
+    if (activeTransferTab !== "recent") return;
+    DB.transferRecords.forEach(function (record) {
+      var row = document.createElement("div");
+      row.className = "transfer-record";
+      row.innerHTML = '<div class="record-avatar">' + (record.name.charAt(0) || "用") + '</div><div><div class="record-name">' + record.name + '</div><div class="record-meta">' + record.detail + '</div></div>';
+      list.appendChild(row);
+    });
+  }
+  document.querySelectorAll("[data-transfer-tab]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      activeTransferTab = button.dataset.transferTab;
+      document.querySelectorAll("[data-transfer-tab]").forEach(function (tab) { tab.classList.toggle("active", tab === button); });
+      renderTransferList();
+    });
+  });
+  document.querySelectorAll("#view-trade [data-back]").forEach(function (el) {
+    el.addEventListener("click", function () { phoneShowView(el.dataset.back); });
+  });
+
+  function maskWalletPhone(phone) {
+    return phone.length === 11 ? phone.slice(0, 3) + "****" + phone.slice(-4) : phone;
+  }
+  function updateWalletNextButton() {
+    var enabled = /^\d{11}$/.test(document.getElementById("walletPhone").value.trim());
+    document.getElementById("walletNextBtn").disabled = !enabled;
+    document.getElementById("walletNextBtn").classList.toggle("enabled", enabled);
+    document.getElementById("walletPhoneKeyboardDone").classList.toggle("enabled", enabled);
+  }
+  function updateWalletConfirmButton() {
+    var enabled = Number(document.getElementById("walletAmount").value) > 0;
+    document.getElementById("walletConfirmBtn").disabled = !enabled;
+    document.getElementById("walletConfirmBtn").classList.toggle("enabled", enabled);
+    document.getElementById("walletAmountKeyboardDone").classList.toggle("enabled", enabled);
+  }
+  function pressWalletKey(key) {
+    if (!activeWalletInput) return;
+    var input = document.getElementById(activeWalletInput);
+    if (key === "del") input.value = input.value.slice(0, -1);
+    else if (key === "." && activeWalletInput === "walletAmount" && input.value.indexOf(".") === -1) input.value += ".";
+    else if (/^\d$/.test(key) && (activeWalletInput !== "walletPhone" || input.value.length < 11)) input.value += key;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  document.getElementById("walletPhone").addEventListener("focus", function () {
+    activeWalletInput = "walletPhone";
+    document.querySelector("#walletPhoneView .wallet-keyboard").classList.remove("is-hidden");
+  });
+  document.getElementById("walletPhone").addEventListener("input", updateWalletNextButton);
+  document.getElementById("walletAmount").addEventListener("focus", function () {
+    activeWalletInput = "walletAmount";
+    document.querySelector("#walletAmountView .wallet-keyboard").classList.remove("is-hidden");
+  });
+  document.getElementById("walletAmount").addEventListener("input", updateWalletConfirmButton);
+  document.querySelectorAll("[data-wallet-key]").forEach(function (button) { button.addEventListener("click", function () { pressWalletKey(button.dataset.walletKey); }); });
+  document.getElementById("walletPhoneKeyboardDone").addEventListener("click", function () {
+    document.getElementById("walletPhone").blur();
+    document.querySelector("#walletPhoneView .wallet-keyboard").classList.add("is-hidden");
+  });
+  document.getElementById("walletAmountKeyboardDone").addEventListener("click", function () {
+    document.getElementById("walletAmount").blur();
+    document.querySelector("#walletAmountView .wallet-keyboard").classList.add("is-hidden");
+  });
+  document.getElementById("walletNextBtn").addEventListener("click", function () {
+    walletPhoneNumber = document.getElementById("walletPhone").value.trim();
+    if (!/^\d{11}$/.test(walletPhoneNumber)) return;
+    document.getElementById("walletNameDisplay").innerHTML = maskRecipientName(walletRecipientName) + ' <span class="verify">校验姓名</span>';
+    document.getElementById("walletPhoneDisplay").textContent = maskWalletPhone(walletPhoneNumber);
+    activeWalletInput = "walletAmount";
+    phoneShowView("walletAmountView");
+    document.getElementById("walletAmount").focus();
+  });
+  document.getElementById("walletAmountClear").addEventListener("click", function () {
+    document.getElementById("walletAmount").value = "";
+    updateWalletConfirmButton();
+    document.getElementById("walletAmount").focus();
+  });
+  document.getElementById("walletConfirmBtn").addEventListener("click", function () { beginTransferCheck(document.getElementById("walletAmount").value, "walletResult"); });
+
+  function maskRecipientName(name) {
+    return name ? "*" + name.slice(-1) : "";
+  }
+
+  function maskBankCard(cardNumber) {
+    if (!cardNumber) return "";
+    var visiblePrefixLength = cardNumber.length > 10 ? 6 : Math.max(0, cardNumber.length - 4);
+    var maskedLength = Math.max(0, cardNumber.length - visiblePrefixLength - 4);
+    return cardNumber.slice(0, visiblePrefixLength) + "*".repeat(maskedLength) + cardNumber.slice(-4);
+  }
+
+  function updateBankNextButton() {
+    var enabled = document.getElementById("bankRecipientName").value.trim() && document.getElementById("bankCardNumber").value.trim();
+    document.getElementById("bankNextBtn").disabled = !enabled;
+    document.getElementById("bankNextBtn").classList.toggle("enabled", Boolean(enabled));
+  }
+  function updateBankConfirmButton() {
+    var enabled = Number(document.getElementById("bankAmount").value) > 0;
+    document.getElementById("bankConfirmBtn").disabled = !enabled;
+    document.getElementById("bankConfirmBtn").classList.toggle("enabled", Boolean(enabled));
+  }
+  document.getElementById("bankRecipientName").addEventListener("input", updateBankNextButton);
+  document.getElementById("bankCardNumber").addEventListener("input", updateBankNextButton);
+  document.getElementById("bankAmount").addEventListener("input", updateBankConfirmButton);
+  document.getElementById("bankNextBtn").addEventListener("click", function () {
+    bankRecipientName = document.getElementById("bankRecipientName").value.trim();
+    bankCardNumber = document.getElementById("bankCardNumber").value.replace(/\s+/g, "");
+    if (!bankRecipientName || !bankCardNumber) return;
+    document.getElementById("bankRecipientDisplay").textContent = maskRecipientName(bankRecipientName);
+    document.getElementById("bankCardDisplay").textContent = maskBankCard(bankCardNumber);
+    document.getElementById("bankNameDisplay").textContent = "银行卡";
+    phoneShowView("bankAmountView");
+  });
+  document.getElementById("bankConfirmBtn").addEventListener("click", function () { beginTransferCheck(document.getElementById("bankAmount").value, "bankResult"); });
+
+  document.getElementById("nextBtn").addEventListener("click", function () {
+    if (!document.getElementById("payee").value) { alert("请输入对方账户手机号"); return; }
+    document.querySelector("#formPhoneView .field label").textContent = "转到" + currentTransferType;
+    phoneShowView("formAmountView");
+  });
+
+  document.getElementById("submitBtn").addEventListener("click", function () { beginTransferCheck(document.getElementById("amount").value, "result"); });
+
+  function showTransferResult(resultId, message, isError) {
+    var result = document.getElementById(resultId);
+    result.textContent = message;
+    result.className = "result" + (resultId === "walletResult" ? " wallet-result" : "") + (isError ? " error" : "");
+  }
+
+  function beginTransferCheck(amount, resultId) {
+    activeTransferResultId = resultId;
+    var scene = document.getElementById("scene").value;
+    if (!(Number(amount) > 0)) { showTransferResult(resultId, "请输入有效金额", true); return; }
+    showTransferResult(resultId, "正在确认转账…", false);
+    var degrade = document.getElementById("degradeSwitch").checked;
+    setTimeout(function () {
+      var data = checkEdd(currentUser, scene, degrade);
+      if (data.needEdd) {
+        lastConfigId = data.configId;
+        document.getElementById("modal").classList.add("show");
+        showTransferResult(resultId, "", false);
+      } else {
+        openCashier();
+      }
+    }, 300);
+  }
+
+  document.getElementById("gotoBtn").addEventListener("click", function () {
+    document.getElementById("modal").classList.remove("show");
+    showQuestionnaire(lastConfigId, currentUser);
+  });
+
+  document.getElementById("closeEddModalBtn").addEventListener("click", function () {
+    document.getElementById("modal").classList.remove("show");
+    showTransferResult(activeTransferResultId, "请先完成尽调问卷，再继续交易。", true);
+  });
+
+  function openCashier() {
+    transferRecorded = false;
+    document.getElementById("pwd").value = "";
+    document.getElementById("payResult").textContent = "";
+    document.getElementById("cashierView").style.display = "flex";
+    renderPasswordDots();
+  }
+
+  function closeCashier() {
+    document.getElementById("cashierView").style.display = "none";
+    document.getElementById("pwd").value = "";
+    renderPasswordDots();
+  }
+
+  function renderPasswordDots() {
+    var count = document.getElementById("pwd").value.length;
+    document.querySelectorAll("#passwordDots span").forEach(function (dot, index) { dot.classList.toggle("filled", index < count); });
+  }
+
+  function completePayment() {
+    document.getElementById("payResult").textContent = "支付成功";
+    if (!transferRecorded) {
+      DB.transferRecords.unshift({
+        name: currentTransferType === "银行卡" ? bankRecipientName : (currentTransferType === "翼支付账户" ? maskRecipientName(walletRecipientName) : "*竹"),
+        detail: currentTransferType === "银行卡" ? maskBankCard(bankCardNumber) : (currentTransferType === "翼支付账户" ? maskWalletPhone(walletPhoneNumber) : document.getElementById("payee").value)
+      });
+      transferRecorded = true;
+      renderTransferList();
+    }
+    setTimeout(closeCashier, 700);
+  }
+
+  document.getElementById("backForm").addEventListener("click", closeCashier);
+  document.getElementById("forgotPasswordBtn").addEventListener("click", function () {
+    document.getElementById("payResult").textContent = "请联系翼支付客服重置支付密码";
+  });
+  document.querySelectorAll("#keypad button[data-k]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var pwd = document.getElementById("pwd");
+      if (btn.dataset.k === "del") pwd.value = pwd.value.slice(0, -1);
+      else if (pwd.value.length < 6) pwd.value += btn.dataset.k;
+      renderPasswordDots();
+      if (pwd.value.length === 6) completePayment();
+    });
+  });
+
+  // ==================== 问卷页 ====================
+  var qUserId = null;
+
+  function showQuestionnaire(configId, userId) {
+    qUserId = userId;
+    var cfg = DB.configs.filter(function (c) { return c.id === configId; })[0];
+    activeQuestionnaireConfig = cfg;
+    document.getElementById("title").textContent = cfg.title || "尽调问卷";
+    document.getElementById("meta").innerHTML =
+      '<div>场景：' + cfg.scene + '</div>' +
+      '<div>发起原因：' + (cfg.reason || "-") + '</div>' +
+      '<div>尽调类型：' + cfg.edd_type + '</div>' +
+      (cfg.description ? '<div style="margin-top:8px;color:#333;">' + cfg.description + '</div>' : "");
+    var form = document.getElementById("form");
+    form.innerHTML = "";
+    cfg.questions.forEach(function (q) {
+      var isCheckbox = q.type === "checkbox";
+      var wrap = document.createElement("div");
+      wrap.className = "question";
+      wrap.dataset.qid = q.qid;
+      var title = document.createElement("div");
+      title.className = "q-title";
+      title.innerHTML = q.qid + ". " + q.title +
+        (isCheckbox ? ' <span class="star">（多选）</span>' : "") +
+        (q.required ? ' <span class="star">*</span>' : "");
+      wrap.appendChild(title);
+      var opts = document.createElement("div");
+      opts.className = "options";
+      q.options.forEach(function (opt) {
+        var label = document.createElement("label");
+        var input = document.createElement("input");
+        input.type = isCheckbox ? "checkbox" : "radio";
+        input.name = "q" + q.qid;
+        input.value = opt;
+        label.appendChild(input);
+        label.appendChild(document.createTextNode(" " + opt));
+        opts.appendChild(label);
+      });
+      wrap.appendChild(opts);
+      form.appendChild(wrap);
+    });
+    document.getElementById("error").textContent = "";
+    showView("questionnaire");
+  }
+
+  document.getElementById("submitQBtn").addEventListener("click", function () {
+    var error = document.getElementById("error");
+    error.textContent = "";
+    var cfg = DB.configs.filter(function (c) { return c.id === lastConfigId; })[0];
+    var answers = [];
+    var hasError = false;
+    document.querySelectorAll("#form .question").forEach(function (el, idx) {
+      var q = cfg.questions[idx];
+      var isCheckbox = q.type === "checkbox";
+      var checkedEls = el.querySelectorAll("input:checked");
+      var hasAnswer = isCheckbox ? checkedEls.length > 0 : !!checkedEls[0];
+      if (q.required && !hasAnswer) {
+        el.classList.add("invalid");
+        hasError = true;
+      } else {
+        el.classList.remove("invalid");
+        if (isCheckbox) {
+          if (checkedEls.length > 0) {
+            var vals = [];
+            checkedEls.forEach(function (i) { vals.push(i.value); });
+            answers.push({ qid: q.qid, answer: vals });
+          }
+        } else if (checkedEls[0]) {
+          answers.push({ qid: q.qid, answer: checkedEls[0].value });
+        }
+      }
+    });
+    if (hasError) { error.textContent = "请完成所有必答题目（红色标注）"; return; }
+    // 受理落库（等价后端 /api/questionnaire/submit）
+    var now = Date.now();
+    var answerDetails = cfg.questions.map(function (question) {
+      var response = answers.filter(function (item) { return item.qid === question.qid; })[0];
+      return { qid: question.qid, title: question.title, answers: response ? (Array.isArray(response.answer) ? response.answer : [response.answer]) : [] };
+    });
+    var record = {
+      id: DB.nextRecordId, user_id: qUserId, user_phone: maskPhone(currentTransferType === "翼支付账户" ? walletPhoneNumber : document.getElementById("payee").value),
+      config_id: cfg.id, scene: cfg.scene, answers: answerDetails, completed_at: now,
+      entry_status: "待审核", edd_type: cfg.edd_type, version: cfg.version, config_title: cfg.title, transfer_type: currentTransferType
+    };
+    DB.records.unshift(record);
+    saveSharedRecord(record);
+    DB.nextRecordId += 1;
+    showView("trade");
+    showQuestionnaireToast();
+  });
+
+  document.getElementById("backBtn").addEventListener("click", function () {
+    showView("trade");
+  });
+
+  // ==================== 配置后台 ====================
+  var DEFAULT_QIDS = [1, 2, 3, 4, 5];
+  var editingQuestions = QUESTION_BANK.filter(function (q) { return DEFAULT_QIDS.indexOf(q.qid) !== -1; })
+    .map(function (q) { return cloneQuestions([q])[0]; });
+
+  function renderEditor() {
+    var box = document.getElementById("questionEditor");
+    box.innerHTML = "";
+    if (editingQuestions.length === 0) {
+      box.innerHTML = '<div class="hint">暂无题目，请新增尽调问题。</div>';
+      return;
+    }
+    editingQuestions.forEach(function (q, i) {
+      var row = document.createElement("div");
+      row.className = "q-item";
+      var typeText = q.type === "checkbox" ? "（多选" + (q.required ? "·必答" : "") + "）" : (q.required ? "（单选·必答）" : "（单选）");
+      var header = document.createElement("div");
+      header.className = "q-head";
+      var index = document.createElement("span");
+      index.className = "q-idx";
+      index.textContent = String(i + 1);
+      var title = document.createElement("span");
+      title.className = "q-text";
+      title.textContent = q.title + " ";
+      var type = document.createElement("span");
+      type.className = "q-type";
+      type.textContent = typeText;
+      title.appendChild(type);
+      var deleteQuestion = document.createElement("button");
+      deleteQuestion.className = "ghost";
+      deleteQuestion.textContent = "删除题目";
+      deleteQuestion.style.flex = "none";
+      deleteQuestion.addEventListener("click", function () { editingQuestions.splice(i, 1); renderEditor(); });
+      header.append(index, title, deleteQuestion);
+      row.appendChild(header);
+
+      var options = document.createElement("div");
+      options.className = "q-options";
+      q.options.forEach(function (option, optionIndex) {
+        var optionRow = document.createElement("div");
+        optionRow.className = "q-option";
+        var input = document.createElement("input");
+        input.type = "text";
+        input.value = option;
+        input.setAttribute("aria-label", "第" + (i + 1) + "题选项" + (optionIndex + 1));
+        input.addEventListener("input", function () { editingQuestions[i].options[optionIndex] = input.value; });
+        var deleteOption = document.createElement("button");
+        deleteOption.className = "ghost";
+        deleteOption.textContent = "删除选项";
+        deleteOption.style.flex = "none";
+        deleteOption.addEventListener("click", function () {
+          editingQuestions[i].options.splice(optionIndex, 1);
+          renderEditor();
+        });
+        optionRow.append(input, deleteOption);
+        options.appendChild(optionRow);
+      });
+      row.appendChild(options);
+      var addOption = document.createElement("button");
+      addOption.className = "ghost q-add-option";
+      addOption.textContent = "＋ 添加选项";
+      addOption.addEventListener("click", function () {
+        editingQuestions[i].options.push("");
+        renderEditor();
+        var inputs = document.querySelectorAll("#questionEditor .q-item")[i].querySelectorAll(".q-option input");
+        inputs[inputs.length - 1].focus();
+      });
+      row.appendChild(addOption);
+      box.appendChild(row);
+    });
+    var addQuestion = document.createElement("button");
+    addQuestion.className = "ghost q-add-question";
+    addQuestion.textContent = "＋ 新增尽调问题";
+    addQuestion.addEventListener("click", function () {
+      document.getElementById("customTitle").value = "";
+      document.getElementById("customOptions").value = "";
+      document.getElementById("customModal").classList.add("show");
+    });
+    box.appendChild(addQuestion);
+  }
+  renderEditor();
+
+  function statusTag(status) {
+    var cls = status === "生效中" ? "active" : (status === "待启动" ? "pending" : "invalid");
+    return '<span class="tag ' + cls + '">' + status + "</span>";
+  }
+
+  function renderConfigs() {
+    var sceneFilter = document.getElementById("filterScene").value.trim().toLocaleLowerCase();
+    var typeFilter = document.getElementById("filterType").value;
+    var statusFilter = document.getElementById("filterStatus").value;
+    var createdFrom = document.getElementById("filterCreatedFrom").value;
+    var createdTo = document.getElementById("filterCreatedTo").value;
+    var rows = DB.configs.filter(function (row) {
+      return (!sceneFilter || normalizeConfigScene(row.scene).toLocaleLowerCase() === sceneFilter) &&
+        (!typeFilter || row.edd_type === typeFilter) &&
+        (!statusFilter || row.status === statusFilter) &&
+        (!createdFrom || new Date(row.created_at).setHours(0, 0, 0, 0) >= new Date(createdFrom).setHours(0, 0, 0, 0)) &&
+        (!createdTo || new Date(row.created_at).setHours(0, 0, 0, 0) <= new Date(createdTo).setHours(0, 0, 0, 0));
+    }).sort(function (a, b) { return b.id - a.id; });
+    var tbody = document.querySelector("#configTable tbody");
+    tbody.innerHTML = "";
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="13" class="hint">没有符合条件的配置</td></tr>';
+      return;
+    }
+    rows.forEach(function (r, index) {
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + (index + 1) + "</td><td>" + normalizeConfigScene(r.scene) + "</td><td>" + (r.reason || "-") + "</td><td>" + (r.config_label || "-") + "</td><td>" + (r.risk_level || "-") + "</td><td>" + (r.department || "-") + "</td><td>" + r.edd_type + "</td><td>" + r.time_window_days + "</td><td>" + statusTag(r.status) + "</td><td>v" + r.version + "</td><td>" + (r.creator || "-") + "</td><td>" + (r.created_at || "-") + "</td>" +
+        '<td><button class="ghost" data-action="edit" data-id="' + r.id + '">编辑</button> <button class="ghost" data-action="delete" data-id="' + r.id + '">删除</button> <button class="ghost" data-action="status" data-id="' + r.id + '">' + (r.status === "生效中" ? "停用" : "启动") + '</button></td>';
+      tbody.appendChild(tr);
+    });
+    tbody.querySelectorAll("button[data-id]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var target = DB.configs.filter(function (c) { return c.id === Number(btn.dataset.id); })[0];
+        var action = btn.dataset.action;
+        if (action === "edit") { if (target.status === "生效中") { alert("当前配置正在生效，暂不可编辑。请先点击‘停用’，再进行编辑。"); return; } alert("演示版暂未开放编辑表单"); return; }
+        if (action === "delete") { if (target.status === "生效中") { alert("当前配置正在生效，暂不可删除。请先点击‘停用’，再进行删除。"); return; } if (confirm("确定删除这条尽调配置吗？删除后无法恢复。")) { DB.configs = DB.configs.filter(function (c) { return c.id !== target.id; }); renderConfigs(); } return; }
+        if (target.status === "生效中") { if (confirm("停用后该配置将不再用于新的尽调判断。确定停用吗？")) { target.status = "停用"; renderConfigs(); } return; }
+        DB.configs.forEach(function (c) { if (normalizeConfigScene(c.scene) === normalizeConfigScene(target.scene) && c.edd_type === target.edd_type && c.id !== target.id) c.status = "已失效"; }); target.status = "生效中"; renderConfigs();
+      });
+    });
+  }
+
+  function resetConfigForm() {
+    document.getElementById("f_scene").value = "充转提";
+    document.getElementById("f_reason").value = "高频交易风险核查";
+    document.getElementById("f_department").value = "数字消费事业部";
+    document.getElementById("f_risk_level").value = "高风险";
+    document.getElementById("f_config_label").value = "";
+    document.getElementById("f_type").value = "加强";
+    document.getElementById("f_days").value = "90";
+    document.getElementById("f_title").value = "账户交易安全确认";
+    document.getElementById("f_description").value = "您好，根据国家金融监管相关要求，您近期的高频/高额交易需补充简单信息核验，全程30秒完成。所有信息仅用于合规核验，我们将严格保密。";
+    editingQuestions = QUESTION_BANK.filter(function (q) { return DEFAULT_QIDS.indexOf(q.qid) !== -1; })
+      .map(function (q) { return cloneQuestions([q])[0]; });
+    renderEditor();
+  }
+
+  var configModal = document.getElementById("configModal");
+  document.getElementById("openConfigBtn").addEventListener("click", function () {
+    resetConfigForm();
+    configModal.classList.add("show");
+  });
+  document.getElementById("cancelConfigBtn").addEventListener("click", function () {
+    configModal.classList.remove("show");
+  });
+  configModal.addEventListener("click", function (event) {
+    if (event.target === configModal) configModal.classList.remove("show");
+  });
+  document.getElementById("searchBtn").addEventListener("click", renderConfigs);
+  document.getElementById("resetFilterBtn").addEventListener("click", function () {
+    document.getElementById("filterScene").value = "";
+    document.getElementById("filterType").value = "";
+    document.getElementById("filterStatus").value = "";
+    document.getElementById("filterCreatedFrom").value = "";
+    document.getElementById("filterCreatedTo").value = "";
+    renderConfigs();
+  });
+
+  function renderRecords() {
+    var tbody = document.querySelector("#recordTable tbody");
+    tbody.innerHTML = "";
+    var savedRecords = readStoredRecords(localStorage);
+    var sessionRecords = readStoredRecords(sessionStorage);
+    var knownIds = {};
+    savedRecords.forEach(function (record) { knownIds[String(record.id)] = true; });
+    sessionRecords.forEach(function (record) { if (!knownIds[String(record.id)]) savedRecords.push(record); });
+    var storedRows = savedRecords.length ? savedRecords : DB.records;
+    var savedIds = {};
+    storedRows.forEach(function (record) { savedIds[String(record.id)] = true; });
+    var mockRecordsByPhone = {};
+    DEMO_RECORD_MOCKS.forEach(function (record) { mockRecordsByPhone[record.user_phone] = record; });
+    storedRows = storedRows.map(function (record) {
+      var mock = mockRecordsByPhone[record.user_phone];
+      if (!mock) return record;
+      return Object.assign({}, mock, record, {
+        customer_no: record.customer_no || mock.customer_no,
+        nationality: record.nationality || mock.nationality,
+        id_type: record.id_type || mock.id_type,
+        id_number: record.id_number || mock.id_number,
+        department: record.department || mock.department
+      });
+    });
+    var allRows = DEMO_RECORD_MOCKS.filter(function (record) { return !savedIds[String(record.id)]; }).concat(storedRows);
+    var phoneFilter = document.getElementById("recordPhoneFilter").value.trim();
+    var customerNoFilter = document.getElementById("recordCustomerNoFilter").value.trim();
+    var nationalityFilter = document.getElementById("recordNationalityFilter").value.trim();
+    var idTypeFilter = document.getElementById("recordIdTypeFilter").value;
+    var idNumberFilter = document.getElementById("recordIdNumberFilter").value.trim();
+    var departmentFilter = document.getElementById("recordDepartmentFilter").value;
+    var sceneFilter = document.getElementById("recordSceneFilter").value;
+    var statusFilter = document.getElementById("recordStatusFilter").value;
+    var rows = allRows.filter(function (record) {
+      var status = !record.entry_status || record.entry_status === "已提交" ? "待审核" : record.entry_status;
+      return (!customerNoFilter || String(record.customer_no || "").indexOf(customerNoFilter) !== -1) &&
+        (!phoneFilter || String(record.user_phone || "").indexOf(phoneFilter) !== -1) &&
+        (!nationalityFilter || String(record.nationality || "").indexOf(nationalityFilter) !== -1) &&
+        (!idTypeFilter || record.id_type === idTypeFilter) &&
+        (!idNumberFilter || String(record.id_number || "").indexOf(idNumberFilter) !== -1) &&
+        (!departmentFilter || record.department === departmentFilter) &&
+        (!sceneFilter || normalizeConfigScene(record.scene) === sceneFilter) &&
+        (!statusFilter || status === statusFilter);
+    });
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="12" class="hint">暂无尽调记录</td></tr>';
+      return;
+    }
+    rows.slice().sort(function (a, b) { return Number(b.completed_at) - Number(a.completed_at); }).forEach(function (r) {
+      var tr = document.createElement("tr");
+      var detail = (r.answers || []).map(function (answer, index) {
+        var title = answer.title || ("问题 " + answer.qid);
+        var values = answer.answers || [];
+        return '<div class="record-question"><strong>' + (index + 1) + '. ' + escapeRecordHtml(title) + '</strong><span>答案：' + escapeRecordHtml(values.join("、") || "未作答") + '</span></div>';
+      }).join("");
+      var status = !r.entry_status || r.entry_status === "已提交" ? "待审核" : r.entry_status;
+      var statusClass = status === "审核通过" ? "approved" : (status === "审核驳回" ? "rejected" : "pending");
+      var actions = status === "待审核" ? '<button class="ghost" data-review-id="' + escapeRecordHtml(r.id) + '" data-phone="' + escapeRecordHtml(r.user_phone || "") + '">审核</button>' : "-";
+      var reason = status === "审核驳回" && r.review_reason ? '<div class="hint">驳回原因：' + escapeRecordHtml(r.review_reason) + '</div>' : "";
+      tr.dataset.recordId = r.id;
+      tr.innerHTML = "<td>" + escapeRecordHtml(r.customer_no || "-") + "</td><td>" + escapeRecordHtml(r.user_phone || "未提供") + "</td><td>" + escapeRecordHtml(r.nationality || "-") + "</td><td>" + escapeRecordHtml(r.id_type || "-") + "</td><td>" + escapeRecordHtml(maskIdentityNumber(r.id_number)) + "</td><td>" + escapeRecordHtml(r.department || "-") + "</td><td>" + escapeRecordHtml(normalizeConfigScene(r.scene) || "-") + '</td><td class="record-detail-cell">' + (detail || "-") + "</td><td>" + escapeRecordHtml(fmt(r.completed_at)) + "</td><td>" + escapeRecordHtml(r.edd_type || "-") + '</td><td><span class="record-status ' + statusClass + '">' + escapeRecordHtml(status) + "</span>" + reason + "</td><td>" + actions + "</td>";
+      tbody.appendChild(tr);
+    });
+    tbody.querySelectorAll("button[data-review-id]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        activeReviewRecordId = button.dataset.reviewId;
+        document.getElementById("reviewRecordPhone").textContent = "用户手机号 " + (button.dataset.phone || "未提供");
+        var reviewRecordRow = rows.filter(function (record) { return String(record.id) === String(activeReviewRecordId); })[0];
+        document.getElementById("reviewQuestionnaire").innerHTML = (reviewRecordRow.answers || []).map(function (answer, index) {
+          var title = answer.title || ("问题 " + (answer.qid || index + 1));
+          return '<div class="record-question"><strong>' + (index + 1) + '. ' + escapeRecordHtml(title) + '</strong><span>答案：' + escapeRecordHtml((answer.answers || []).join("、") || "未作答") + '</span></div>';
+        }).join("") || "暂无问卷内容";
+        activeReviewDecision = "审核通过";
+        document.querySelectorAll("[data-decision]").forEach(function (item) { item.classList.toggle("active", item.dataset.decision === activeReviewDecision); });
+        document.getElementById("reviewReason").value = "";
+        document.getElementById("reviewReasonWrap").hidden = true;
+        reviewModal.classList.add("show");
+      });
+    });
+  }
+
+  var activeReviewRecordId = null;
+  var activeReviewDecision = "审核通过";
+  var reviewModal = document.getElementById("reviewModal");
+  document.querySelectorAll("[data-decision]").forEach(function (button) { button.addEventListener("click", function () {
+    activeReviewDecision = button.dataset.decision;
+    document.querySelectorAll("[data-decision]").forEach(function (item) { item.classList.toggle("active", item === button); });
+    var rejected = activeReviewDecision === "审核驳回";
+    document.getElementById("reviewReasonWrap").hidden = !rejected;
+    if (!rejected) document.getElementById("reviewReason").value = "";
+  }); });
+  document.getElementById("cancelReviewBtn").addEventListener("click", function () { reviewModal.classList.remove("show"); });
+  reviewModal.addEventListener("click", function (event) { if (event.target === reviewModal) reviewModal.classList.remove("show"); });
+  document.getElementById("submitReviewBtn").addEventListener("click", function () {
+    var status = activeReviewDecision;
+    var reason = document.getElementById("reviewReason").value.trim();
+    if (status === "审核驳回" && !reason) { alert("请填写驳回原因"); return; }
+    reviewRecord(activeReviewRecordId, status, reason);
+    reviewModal.classList.remove("show");
+  });
+  document.getElementById("recordSearchBtn").addEventListener("click", renderRecords);
+  document.getElementById("recordResetBtn").addEventListener("click", function () {
+    document.getElementById("recordCustomerNoFilter").value = "";
+    document.getElementById("recordPhoneFilter").value = "";
+    document.getElementById("recordNationalityFilter").value = "";
+    document.getElementById("recordIdTypeFilter").value = "";
+    document.getElementById("recordIdNumberFilter").value = "";
+    document.getElementById("recordDepartmentFilter").value = "";
+    document.getElementById("recordSceneFilter").value = "";
+    document.getElementById("recordStatusFilter").value = "";
+    renderRecords();
+  });
+
+  function reviewRecord(recordId, status, reason) {
+    var savedRecords = readStoredRecords(localStorage);
+    var sessionRecords = readStoredRecords(sessionStorage);
+    function update(rows) { return rows.map(function (record) { return String(record.id) === String(recordId) ? Object.assign({}, record, { entry_status: status, review_reason: status === "审核驳回" ? reason : "" }) : record; }); }
+    var updatedSaved = update(savedRecords);
+    var updatedSession = update(sessionRecords);
+    var mockRecords = update(DEMO_RECORD_MOCKS);
+    var storedRows = updatedSaved.slice();
+    updatedSession.forEach(function (record) {
+      if (!storedRows.some(function (saved) { return String(saved.id) === String(record.id); })) storedRows.push(record);
+    });
+    var storedIds = {};
+    storedRows.forEach(function (record) { storedIds[String(record.id)] = true; });
+    var persistedRows = mockRecords.filter(function (record) { return !storedIds[String(record.id)]; }).concat(storedRows);
+    try { localStorage.setItem(EDD_RECORDS_KEY, JSON.stringify(persistedRows)); } catch (error) { /* 继续更新当前会话中的演示记录。 */ }
+    try { sessionStorage.setItem(EDD_RECORDS_KEY, JSON.stringify(persistedRows)); } catch (error) { /* 审核状态仅在当前页面内有效。 */ }
+    DB.records = update(DB.records);
+    DEMO_RECORD_MOCKS = mockRecords;
+    renderRecords();
+  }
+
+  function escapeRecordHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>\"']/g, function (character) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[character];
+    });
+  }
+
+  function maskIdentityNumber(value) {
+    var identity = String(value || "").trim();
+    if (!identity) return "-";
+    if (identity.indexOf("*") !== -1) return identity;
+    if (identity.length <= 4) return "*".repeat(identity.length);
+    return identity.slice(0, 2) + "*".repeat(identity.length - 4) + identity.slice(-2);
+  }
+
+  window.addEventListener("storage", function (event) {
+    if (event.key === EDD_RECORDS_KEY && document.getElementById("view-records").classList.contains("show")) renderRecords();
+  });
+
+  function renderAdmin() {
+    renderConfigs();
+  }
+
+  document.getElementById("addBtn").addEventListener("click", function () {
+    var requiredFields = ["f_scene", "f_reason", "f_department", "f_risk_level", "f_config_label", "f_type", "f_days", "f_title", "f_description"];
+    var missingField = requiredFields.some(function (id) { return !document.getElementById(id).value.trim(); });
+    var invalidQuestions = editingQuestions.length === 0 || editingQuestions.some(function (question) {
+      return !question.title.trim() || question.options.length === 0 || question.options.some(function (option) { return !option.trim(); });
+    });
+    var invalidTimeWindow = Number(document.getElementById("f_days").value) < 1;
+    if (missingField || invalidQuestions || invalidTimeWindow) { alert("请填写所有必填字段，并补全每道题目的题目和选项。"); return; }
+    var questions = editingQuestions.map(function (q, i) {
+      return { qid: i + 1, title: q.title, type: q.type, required: q.required,
+        options: q.options.map(function (option) { return option.trim(); }).filter(Boolean) };
+    });
+    DB.configs.push({
+      id: DB.nextConfigId++, scene: document.getElementById("f_scene").value,
+      reason: document.getElementById("f_reason").value,
+      config_label: document.getElementById("f_config_label").value.trim(),
+      department: document.getElementById("f_department").value,
+      creator: "演示用户", created_at: new Date().toLocaleString("zh-CN"),
+      edd_type: document.getElementById("f_type").value,
+      risk_level: document.getElementById("f_risk_level").value,
+      title: document.getElementById("f_title").value,
+      description: document.getElementById("f_description").value,
+      time_window_days: Number(document.getElementById("f_days").value),
+      status: "待启动", version: DB.configs.length + 1,
+      questions: questions, created_at: Date.now()
+    });
+    document.getElementById("filterScene").value = "";
+    document.getElementById("filterType").value = "";
+    document.getElementById("filterStatus").value = "";
+    configModal.classList.remove("show");
+    renderConfigs();
+  });
+
+  // 新增尽调问题按钮由题目编辑器渲染。
+  document.getElementById("customOkBtn").addEventListener("click", function () {
+    var title = document.getElementById("customTitle").value.trim();
+    var options = document.getElementById("customOptions").value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!title || options.length === 0) { alert("请填写题目和至少一个选项"); return; }
+    editingQuestions.push({ qid: 0, title: title, type: "checkbox", required: true, options: options });
+    document.getElementById("customModal").classList.remove("show");
+    renderEditor();
+  });
+  document.getElementById("customCancelBtn").addEventListener("click", function () {
+    document.getElementById("customModal").classList.remove("show");
+  });
+
+  // ==================== 重置 ====================
+  document.getElementById("resetBtn").addEventListener("click", function () {
+    DB = seedDB();
+    currentUser = "u_high_unfilled";
+    lastConfigId = null;
+    document.getElementById("amount").value = "1000";
+    document.getElementById("payee").value = "186****8175";
+    phoneShowView("transferHomeView");
+    activeTransferTab = "recent";
+    document.querySelectorAll("[data-transfer-tab]").forEach(function (tab) { tab.classList.toggle("active", tab.dataset.transferTab === "recent"); });
+    renderTransferList();
+    setResult("");
+    document.getElementById("degradeSwitch").checked = false;
+    document.querySelectorAll(".user-switch button").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.user === "u_high_unfilled");
+    });
+    editingQuestions = QUESTION_BANK.filter(function (q) { return DEFAULT_QIDS.indexOf(q.qid) !== -1; })
+      .map(function (q) { return cloneQuestions([q])[0]; });
+    renderEditor();
+    renderAdmin();
+    showView("trade");
+    alert("已重置演示数据");
+  });
+})();
+</script>
+</body>
+</html>
