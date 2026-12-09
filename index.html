@@ -116,6 +116,16 @@
   .modal.config-modal { width: min(900px, calc(100vw - 32px)); max-height: 90vh; overflow-y: auto; }
   .modal h3 { margin: 0 0 12px; font-size: 16px; }
   .modal label { display: block; font-size: 13px; color: #666; margin: 8px 0 4px; }
+  .config-basic-title, .config-question-title { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid #e5e7eb; font-size: 16px; font-weight: 600; }
+  .config-basic-form { display: grid; gap: 14px; }
+  .config-form-row { display: grid; grid-template-columns: 180px minmax(0, 1fr); align-items: center; gap: 16px; }
+  .config-form-row label { margin: 0; text-align: right; font-size: 14px; }
+  .config-form-row input, .config-form-row select { margin: 0; height: 44px; }
+  .config-question-section { margin-top: 24px; }
+  @media (max-width: 560px) {
+    .config-form-row { grid-template-columns: 112px minmax(0, 1fr); gap: 10px; }
+    .config-form-row label { font-size: 12px; }
+  }
   .q-item { padding: 12px; border: 1px solid #e5e7eb; border-radius: 6px; margin-bottom: 8px; background: #fff; }
   .q-head { display: flex; align-items: flex-start; gap: 10px; }
   .q-idx { width: 20px; height: 20px; border-radius: 50%; background: #2A84FF; color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
@@ -603,25 +613,28 @@
   <div class="modal config-modal">
     <h3>新增尽调配置</h3>
     <div class="card">
-      <div class="row">
-        <div><label for="f_scene">场景</label>
+      <section aria-labelledby="configBasicTitle">
+        <h4 class="config-basic-title" id="configBasicTitle">基本信息</h4>
+        <div class="config-basic-form">
+        <div class="config-form-row"><label for="f_scene">场景</label>
           <select id="f_scene" required><option value="充转提">充转提</option><option value="话费充值">话费充值</option></select>
         </div>
-        <div><label>发起原因</label><input id="f_reason" type="text" value="高频交易风险核查" required></div>
-        <div><label for="f_department">所属部门</label><select id="f_department" required><option value="数字消费事业部">数字消费事业部</option></select></div>
-        <div><label for="f_risk_level">风险等级</label><select id="f_risk_level" required><option value="高风险">高风险</option><option value="中低风险">中低风险</option></select></div>
-        <div><label for="f_config_label">配置标签</label><input id="f_config_label" type="text" placeholder="请输入配置标签" required></div>
-        <div><label>尽调类型</label>
+        <div class="config-form-row"><label for="f_reason">发起原因</label><input id="f_reason" type="text" value="高频交易风险核查" required></div>
+        <div class="config-form-row"><label for="f_department">所属部门</label><select id="f_department" required><option value="数字消费事业部">数字消费事业部</option></select></div>
+        <div class="config-form-row"><label for="f_risk_level">风险等级</label><select id="f_risk_level" required><option value="高风险">高风险</option><option value="中低风险">中低风险</option></select></div>
+        <div class="config-form-row"><label for="f_config_label">配置标签</label><input id="f_config_label" type="text" placeholder="请输入配置标签" required></div>
+        <div class="config-form-row"><label for="f_type">尽调类型</label>
           <select id="f_type" required><option value="加强">加强</option><option value="一般">一般</option></select>
         </div>
-        <div><label>时间窗口 x（天）</label><input id="f_days" type="number" value="90" min="1" required></div>
-      </div>
-      <div class="row">
-        <div><label>问卷标题</label><input id="f_title" type="text" value="账户交易安全确认" required></div>
-        <div><label>问卷说明</label><input id="f_description" type="text" value="您好，根据国家金融监管相关要求，您近期的高频/高额交易需补充简单信息核验，全程30秒完成。所有信息仅用于合规核验，我们将严格保密。" required></div>
-      </div>
-      <div style="margin:10px 0 6px;"><label style="display:block;font-size:13px;color:#666;margin:0;">题目和选项（默认前 5 道，可编辑选项）</label></div>
-      <div id="questionEditor"></div>
+        <div class="config-form-row"><label for="f_days">时间窗口 x（天）</label><input id="f_days" type="number" value="90" min="1" required></div>
+        <div class="config-form-row"><label for="f_title">问卷标题</label><input id="f_title" type="text" value="账户交易安全确认" required></div>
+        <div class="config-form-row"><label for="f_description">问卷说明</label><input id="f_description" type="text" value="您好，根据国家金融监管相关要求，您近期的高频/高额交易需补充简单信息核验，全程30秒完成。所有信息仅用于合规核验，我们将严格保密。" required></div>
+        </div>
+      </section>
+      <section class="config-question-section" aria-labelledby="configQuestionTitle">
+        <h4 class="config-question-title" id="configQuestionTitle">题目和选项（默认前 5 道，可编辑选项）</h4>
+        <div id="questionEditor"></div>
+      </section>
       <div class="hint">同一场景下，每种尽调类型各允许一条「生效中」；生效配置需先停用，才可编辑或删除。</div>
     </div>
     <div class="modal-actions">
