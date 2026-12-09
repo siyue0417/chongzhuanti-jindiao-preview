@@ -121,6 +121,13 @@
   .config-form-row { display: grid; grid-template-columns: 180px minmax(0, 1fr); align-items: center; gap: 16px; }
   .config-form-row label { margin: 0; text-align: right; font-size: 14px; }
   .config-form-row input, .config-form-row select { margin: 0; height: 44px; }
+  .edd-list-options { display: flex; align-items: center; gap: 24px; min-height: 44px; }
+  .edd-list-options label { display: inline-flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; }
+  .edd-list-options input[type=radio] { width: 16px; height: 16px; margin: 0; accent-color: #2A84FF; }
+  .edd-list-import-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .edd-list-import-controls .ghost { flex: none; }
+  .edd-list-template-link { color: #2A84FF; cursor: pointer; text-decoration: none; }
+  .edd-list-file-name { color: #667085; font-size: 13px; }
   .config-question-section { margin-top: 24px; }
   @media (max-width: 560px) {
     .config-form-row { grid-template-columns: 112px minmax(0, 1fr); gap: 10px; }
@@ -622,7 +629,23 @@
         <div class="config-form-row"><label for="f_reason">发起原因</label><input id="f_reason" type="text" value="高频交易风险核查" required></div>
         <div class="config-form-row"><label for="f_department">所属部门</label><select id="f_department" required><option value="数字消费事业部">数字消费事业部</option></select></div>
         <div class="config-form-row"><label for="f_risk_level">风险等级</label><select id="f_risk_level" required><option value="高风险">高风险</option><option value="中低风险">中低风险</option></select></div>
-        <div class="config-form-row"><label for="f_config_label">配置标签</label><input id="f_config_label" type="text" placeholder="请输入配置标签" required></div>
+        <div class="config-form-row">
+          <label>尽调名单</label>
+          <div class="edd-list-options">
+            <label><input type="radio" name="f_edd_list_type" value="配置标签" checked>配置标签</label>
+            <label><input type="radio" name="f_edd_list_type" value="导入名单">导入名单</label>
+          </div>
+        </div>
+        <div class="config-form-row" id="configLabelRow"><label for="f_config_label">配置标签</label><input id="f_config_label" type="text" placeholder="请输入配置标签"></div>
+        <div class="config-form-row" id="importListRow" hidden>
+          <label>名单文件</label>
+          <div class="edd-list-import-controls">
+            <input id="f_edd_list_file" type="file" accept=".xlsx,.xls" hidden>
+            <button type="button" class="ghost" id="uploadEddListBtn">上传</button>
+            <span class="edd-list-file-name" id="eddListFileName">未选择文件</span>
+            <a class="edd-list-template-link" href="#" id="downloadEddListTemplate">下载模板</a>
+          </div>
+        </div>
         <div class="config-form-row"><label for="f_type">尽调类型</label>
           <select id="f_type" required><option value="加强">加强</option><option value="一般">一般</option></select>
         </div>
@@ -737,7 +760,7 @@
     return {
       nextConfigId: 2,
       configs: [
-        { id: 1, scene: "充转提", reason: "高频交易风险核查", config_label: "高频交易核验", department: "数字消费事业部", creator: "演示用户", risk_level: "高风险", edd_type: "加强", title: "账户交易安全确认", description: "您好，根据国家金融监管相关要求，您近期的高频/高额交易需补充简单信息核验，全程30秒完成。所有信息仅用于合规核验，我们将严格保密。", time_window_days: 90, status: "生效中", version: 1, questions: cloneQuestions(DEFAULT_QUESTIONS), created_at: t }
+        { id: 1, scene: "充转提", reason: "高频交易风险核查", edd_list_type: "配置标签", config_label: "高频交易核验", department: "数字消费事业部", creator: "演示用户", risk_level: "高风险", edd_type: "加强", title: "账户交易安全确认", description: "您好，根据国家金融监管相关要求，您近期的高频/高额交易需补充简单信息核验，全程30秒完成。所有信息仅用于合规核验，我们将严格保密。", time_window_days: 90, status: "生效中", version: 1, questions: cloneQuestions(DEFAULT_QUESTIONS), created_at: t }
       ],
       tags: [
         { id: 1, user_id: "u_high_unfilled", tag_type: "high", tag_name: "高频高风险", created_at: t },
@@ -1296,7 +1319,7 @@
     }
     rows.forEach(function (r, index) {
       var tr = document.createElement("tr");
-      tr.innerHTML = "<td>" + (index + 1) + "</td><td>" + normalizeConfigScene(r.scene) + "</td><td>" + (r.reason || "-") + "</td><td>" + (r.config_label || "-") + "</td><td>" + (r.risk_level || "-") + "</td><td>" + (r.department || "-") + "</td><td>" + r.edd_type + "</td><td>" + r.time_window_days + "</td><td>" + statusTag(r.status) + "</td><td>v" + r.version + "</td><td>" + (r.creator || "-") + "</td><td>" + fmt(r.created_at) + "</td>" +
+      tr.innerHTML = "<td>" + (index + 1) + "</td><td>" + normalizeConfigScene(r.scene) + "</td><td>" + (r.reason || "-") + "</td><td>" + formatEddList(r) + "</td><td>" + (r.risk_level || "-") + "</td><td>" + (r.department || "-") + "</td><td>" + r.edd_type + "</td><td>" + r.time_window_days + "</td><td>" + statusTag(r.status) + "</td><td>v" + r.version + "</td><td>" + (r.creator || "-") + "</td><td>" + fmt(r.created_at) + "</td>" +
         '<td><button class="ghost" data-action="edit" data-id="' + r.id + '">编辑</button> <button class="ghost" data-action="delete" data-id="' + r.id + '">删除</button> <button class="ghost" data-action="status" data-id="' + r.id + '">' + (r.status === "生效中" ? "停用" : "启动") + '</button></td>';
       tbody.appendChild(tr);
     });
@@ -1318,6 +1341,11 @@
     document.getElementById("f_department").value = "数字消费事业部";
     document.getElementById("f_risk_level").value = "高风险";
     document.getElementById("f_config_label").value = "";
+    document.querySelector('input[name="f_edd_list_type"][value="配置标签"]').checked = true;
+    document.getElementById("f_edd_list_file").value = "";
+    document.getElementById("f_edd_list_file").dataset.fileName = "";
+    document.getElementById("eddListFileName").textContent = "未选择文件";
+    updateEddListFields();
     document.getElementById("f_type").value = "加强";
     document.getElementById("f_days").value = "90";
     document.getElementById("f_title").value = "账户交易安全确认";
@@ -1326,6 +1354,35 @@
       .map(function (q) { return cloneQuestions([q])[0]; });
     renderEditor();
   }
+
+  function formatEddList(row) {
+    var listType = row.edd_list_type || "配置标签";
+    return escapeRecordHtml(listType === "导入名单" ? "导入名单：" + (row.edd_list_file_name || "-") : "配置标签：" + (row.config_label || "-"));
+  }
+
+  function updateEddListFields() {
+    var listType = document.querySelector('input[name="f_edd_list_type"]:checked').value;
+    document.getElementById("configLabelRow").hidden = listType !== "配置标签";
+    document.getElementById("importListRow").hidden = listType !== "导入名单";
+  }
+
+  document.querySelectorAll('input[name="f_edd_list_type"]').forEach(function (input) { input.addEventListener("change", updateEddListFields); });
+  document.getElementById("uploadEddListBtn").addEventListener("click", function () { document.getElementById("f_edd_list_file").click(); });
+  document.getElementById("f_edd_list_file").addEventListener("change", function (event) {
+    var file = event.target.files[0];
+    event.target.dataset.fileName = file ? file.name : "";
+    document.getElementById("eddListFileName").textContent = file ? file.name : "未选择文件";
+  });
+  document.getElementById("downloadEddListTemplate").addEventListener("click", function (event) {
+    event.preventDefault();
+    var bytes = Uint8Array.from(atob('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'), function (character) { return character.charCodeAt(0); });
+    var url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = "尽调名单模板.xlsx";
+    link.click();
+    URL.revokeObjectURL(url);
+  });
 
   var configModal = document.getElementById("configModal");
   document.getElementById("openConfigBtn").addEventListener("click", function () {
@@ -1516,13 +1573,16 @@
   }
 
   document.getElementById("addBtn").addEventListener("click", function () {
-    var requiredFields = ["f_scene", "f_reason", "f_department", "f_risk_level", "f_config_label", "f_type", "f_days", "f_title", "f_description"];
+    var requiredFields = ["f_scene", "f_reason", "f_department", "f_risk_level", "f_type", "f_days", "f_title", "f_description"];
     var missingField = requiredFields.some(function (id) { return !document.getElementById(id).value.trim(); });
     var invalidQuestions = editingQuestions.length === 0 || editingQuestions.some(function (question) {
       return !question.title.trim() || question.options.length === 0 || question.options.some(function (option) { return !option.trim(); });
     });
     var invalidTimeWindow = Number(document.getElementById("f_days").value) < 1;
-    if (missingField || invalidQuestions || invalidTimeWindow) { alert("请填写所有必填字段，并补全每道题目的题目和选项。"); return; }
+    var eddListType = document.querySelector('input[name="f_edd_list_type"]:checked').value;
+    var configLabel = document.getElementById("f_config_label").value.trim();
+    var eddListFileName = document.getElementById("f_edd_list_file").dataset.fileName || "";
+    if (missingField || invalidQuestions || invalidTimeWindow || (eddListType === "配置标签" && !configLabel) || (eddListType === "导入名单" && !eddListFileName)) { alert("请填写所有必填字段，并补全每道题目的题目和选项。"); return; }
     var questions = editingQuestions.map(function (q, i) {
       return { qid: i + 1, title: q.title, type: q.type, required: q.required,
         options: q.options.map(function (option) { return option.trim(); }).filter(Boolean) };
@@ -1530,7 +1590,7 @@
     DB.configs.unshift({
       id: DB.nextConfigId++, scene: document.getElementById("f_scene").value,
       reason: document.getElementById("f_reason").value,
-      config_label: document.getElementById("f_config_label").value.trim(),
+      edd_list_type: eddListType, config_label: eddListType === "配置标签" ? configLabel : "", edd_list_file_name: eddListType === "导入名单" ? eddListFileName : "",
       department: document.getElementById("f_department").value,
       creator: "演示用户",
       edd_type: document.getElementById("f_type").value,
