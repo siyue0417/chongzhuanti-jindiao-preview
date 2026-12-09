@@ -117,6 +117,7 @@
   .modal h3 { margin: 0 0 12px; font-size: 16px; }
   .modal label { display: block; font-size: 13px; color: #666; margin: 8px 0 4px; }
   .config-basic-title, .config-question-title { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid #e5e7eb; font-size: 16px; font-weight: 600; }
+  .required-mark { color: #f04438; margin-right: 4px; }
   .config-basic-form { display: grid; gap: 14px; }
   .config-form-row { display: grid; grid-template-columns: 180px minmax(0, 1fr); align-items: center; gap: 16px; }
   .config-form-row[hidden] { display: none; }
@@ -624,22 +625,22 @@
       <section aria-labelledby="configBasicTitle">
         <h4 class="config-basic-title" id="configBasicTitle">基本信息</h4>
         <div class="config-basic-form">
-        <div class="config-form-row"><label for="f_scene">场景</label>
+        <div class="config-form-row"><label for="f_scene"><span class="required-mark">*</span>场景</label>
           <select id="f_scene" required><option value="充转提">充转提</option><option value="话费充值">话费充值</option></select>
         </div>
-        <div class="config-form-row"><label for="f_reason">发起原因</label><input id="f_reason" type="text" value="高频交易风险核查" required></div>
-        <div class="config-form-row"><label for="f_department">所属部门</label><select id="f_department" required><option value="数字消费事业部">数字消费事业部</option></select></div>
-        <div class="config-form-row"><label for="f_risk_level">风险等级</label><select id="f_risk_level" required><option value="高风险">高风险</option><option value="中低风险">中低风险</option></select></div>
+        <div class="config-form-row"><label for="f_reason"><span class="required-mark">*</span>发起原因</label><input id="f_reason" type="text" value="高频交易风险核查" required></div>
+        <div class="config-form-row"><label for="f_department"><span class="required-mark">*</span>所属部门</label><select id="f_department" required><option value="数字消费事业部">数字消费事业部</option></select></div>
+        <div class="config-form-row"><label for="f_risk_level"><span class="required-mark">*</span>风险等级</label><select id="f_risk_level" required><option value="高风险">高风险</option><option value="中低风险">中低风险</option></select></div>
         <div class="config-form-row">
-          <label>尽调名单</label>
+          <label><span class="required-mark">*</span>尽调名单</label>
           <div class="edd-list-options">
             <label><input type="radio" name="f_edd_list_type" value="配置标签" checked>配置标签</label>
             <label><input type="radio" name="f_edd_list_type" value="导入名单">导入名单</label>
           </div>
         </div>
-        <div class="config-form-row" id="configLabelRow"><label for="f_config_label">配置标签</label><input id="f_config_label" type="text" placeholder="请输入配置标签"></div>
+        <div class="config-form-row" id="configLabelRow"><label for="f_config_label"><span class="required-mark">*</span>配置标签</label><input id="f_config_label" type="text" placeholder="请输入配置标签"></div>
         <div class="config-form-row" id="importListRow" hidden>
-          <label>名单文件</label>
+          <label><span class="required-mark">*</span>名单文件</label>
           <div class="edd-list-import-controls">
             <input id="f_edd_list_file" type="file" accept=".xlsx,.xls" hidden>
             <button type="button" class="ghost" id="uploadEddListBtn">上传</button>
@@ -647,12 +648,12 @@
             <a class="edd-list-template-link" href="#" id="downloadEddListTemplate">下载模板</a>
           </div>
         </div>
-        <div class="config-form-row"><label for="f_type">尽调类型</label>
+        <div class="config-form-row"><label for="f_type"><span class="required-mark">*</span>尽调类型</label>
           <select id="f_type" required><option value="加强">加强</option><option value="一般">一般</option></select>
         </div>
-        <div class="config-form-row"><label for="f_days">时间窗口 x（天）</label><input id="f_days" type="number" value="90" min="1" required></div>
-        <div class="config-form-row"><label for="f_title">问卷标题</label><input id="f_title" type="text" value="账户交易安全确认" required></div>
-        <div class="config-form-row"><label for="f_description">问卷说明</label><input id="f_description" type="text" value="您好，根据国家金融监管相关要求，您近期的高频/高额交易需补充简单信息核验，全程30秒完成。所有信息仅用于合规核验，我们将严格保密。" required></div>
+        <div class="config-form-row"><label for="f_days"><span class="required-mark">*</span>时间窗口 x（天）</label><input id="f_days" type="number" value="90" min="1" required></div>
+        <div class="config-form-row"><label for="f_title"><span class="required-mark">*</span>问卷标题</label><input id="f_title" type="text" value="账户交易安全确认" required></div>
+        <div class="config-form-row"><label for="f_description"><span class="required-mark">*</span>问卷说明</label><input id="f_description" type="text" value="您好，根据国家金融监管相关要求，您近期的高频/高额交易需补充简单信息核验，全程30秒完成。所有信息仅用于合规核验，我们将严格保密。" required></div>
         </div>
       </section>
       <section class="config-question-section" aria-labelledby="configQuestionTitle">
