@@ -22,6 +22,7 @@
   .ghost { background: #fff; border: 1px solid #d9dce1; border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; color: #555; }
   .container { max-width: 640px; margin: 28px auto; padding: 0 16px; }
   .container.wide { max-width: 900px; }
+  #view-admin .container, #view-records .container { max-width: 1280px; padding: 0 clamp(12px, 2.5vw, 32px); }
   h1 { font-size: 20px; margin: 0 0 14px; }
   h2 { font-size: 15px; margin: 26px 0 10px; }
   .card { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.06); margin-bottom: 12px; }
@@ -30,7 +31,7 @@
   .user-switch { display: flex; flex-wrap: wrap; gap: 8px; }
   .user-switch button { border: 1px solid #d9dce1; background: #fff; border-radius: 6px; padding: 7px 12px; cursor: pointer; font-size: 13px; }
   .user-switch button.active { background: #e6f0ff; border-color: #2A84FF; color: #2A84FF; }
-  select, input[type=number], input[type=text], input[type=date], textarea { width: 100%; height: 38px; padding: 0 10px; border: 1px solid #d9dce1; border-radius: 6px; font-size: 14px; font-family: inherit; background:#fff; }
+  select, input[type=number], input[type=text], input[type=date], input[type=datetime-local], textarea { width: 100%; height: 38px; padding: 0 10px; border: 1px solid #d9dce1; border-radius: 6px; font-size: 14px; font-family: inherit; background:#fff; }
   textarea { height:auto; min-height:100px; padding:10px; }
   .q-option input { margin: 0; }
   textarea { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
@@ -62,11 +63,7 @@
     box-shadow: -4px 0 6px rgba(31, 35, 41, .08);
   }
   #configTable th:last-child, #recordTable th:last-child { z-index: 3; background: #fafafa; }
-  .date-range { display:flex; align-items:center; gap:8px; }
-  .row > .date-range-field { flex: 0 1 340px; min-width: min(100%, 340px); }
-  .config-filters > div:not(.date-range-field) { min-width: 110px; }
-  .date-range { flex-wrap: wrap; }
-  .date-range input { min-width: 150px; flex: 1; margin-bottom: 10px; }
+  .date-range { align-items:center; gap:8px; }
   .date-range span { color:#667085; white-space:nowrap; }
   .record-detail { line-height: 1.5; }
   .record-question { margin: 0 0 8px; }
@@ -80,7 +77,6 @@
   .record-status.rejected { color:#c53b4b; background:#fff0f1; }
   .record-actions { display:flex; gap:6px; white-space:nowrap; }
   .record-filters { margin:14px 0; }
-  .record-filters .row > div:not(.date-range-field) { min-width: 145px; }
   .review-modal { width:min(460px, calc(100vw - 32px)); }
   .review-modal textarea { min-height:100px; resize:vertical; }
   .review-questionnaire { max-height:38vh; overflow-y:auto; padding:12px; margin:12px 0; background:#f7f8fa; border-radius:8px; }
@@ -318,6 +314,31 @@
   .cashier-page .field label { color: #8a8a8e; }
   .cashier-page .pay-amount { color: #fff; }
   .cashier-page input { background: transparent !important; border: none !important; color: #fff; }
+
+  .config-filters > div:not(.date-range-field) { flex: 1 1 130px; min-width: min(100%, 130px); }
+  .record-filters .row > div:not(.date-range-field) { flex: 1 1 155px; min-width: min(100%, 155px); }
+  .config-filters > .date-range-field, .record-filters .row > .date-range-field {
+    flex: 1 1 344px; min-width: min(100%, 344px);
+  }
+  .date-range { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .date-range input { min-width: 0; }
+  .config-filter-actions { flex-wrap: wrap; }
+  .config-table-wrap, .record-table-wrap { max-width: 100%; }
+  #configModal .modal, #customModal .modal, #reviewModal .modal {
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+  #reviewModal .modal { width: 460px; }
+  .edd-list-file-name { overflow-wrap: anywhere; }
+  @media (max-width: 420px) {
+    #configModal .modal { padding: 12px; }
+    #configModal .card { padding: 12px; }
+    .config-form-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    .config-form-row label { text-align: left; }
+    .date-range { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .date-range span { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -558,13 +579,13 @@
         <div><label for="filterScene">场景</label>
           <select id="filterScene"><option value="">全部</option><option value="充转提">充转提</option><option value="话费充值">话费充值</option></select>
         </div>
-        <div><label for="filterType">尽调类型</label>
-          <select id="filterType"><option value="">全部</option><option>加强</option><option>一般</option></select>
+        <div><label for="filterDepartment">尽调部门</label>
+        <select id="filterDepartment"><option value="">全部</option><option>数字消费事业部</option><option>支付事业部</option></select>
+      </div>
+      <div><label for="filterType">调查类型</label>
+          <select id="filterType"><option value="">全部</option><option>加强</option><option>一般</option><option>PEP</option></select>
         </div>
-        <div><label for="filterStatus">状态</label>
-          <select id="filterStatus"><option value="">全部</option><option>生效中</option><option>待启动</option><option>停用</option><option>已失效</option></select>
-        </div>
-        <div class="date-range-field"><label>创建时间</label><div class="date-range"><input id="filterCreatedFrom" type="date" aria-label="创建开始日期"><span>—</span><input id="filterCreatedTo" type="date" aria-label="创建结束日期"></div></div>
+        <div class="date-range-field"><label>创建日期</label><div class="date-range"><input id="filterCreatedFrom" type="date" aria-label="创建开始日期"><span>—</span><input id="filterCreatedTo" type="date" aria-label="创建结束日期"></div></div>
       </div>
       <div class="filter-actions config-filter-actions">
         <button class="primary" id="searchBtn">查询</button>
@@ -574,7 +595,7 @@
     </div>
 
     <div class="config-table-wrap"><table id="configTable">
-      <thead><tr><th>序号</th><th>场景</th><th>发起原因</th><th>尽调名单</th><th>风险等级</th><th>所属部门</th><th>尽调类型</th><th>x(天)</th><th>状态</th><th>版本</th><th>创建人</th><th>创建时间</th><th>操作</th></tr></thead>
+      <thead><tr><th>序号</th><th>场景</th><th>尽调部门</th><th>调查类型</th><th>发起原因</th><th>尽调名单</th><th>免尽调期(天)</th><th>状态</th><th>创建人</th><th>创建日期</th><th>更新日期</th><th>处理期限</th><th>操作</th></tr></thead>
       <tbody></tbody>
     </table></div>
 
@@ -623,41 +644,37 @@
     <h3>新增尽调配置</h3>
     <div class="card">
       <section aria-labelledby="configBasicTitle">
-        <h4 class="config-basic-title" id="configBasicTitle">基本信息</h4>
+        <h4 class="config-basic-title" id="configBasicTitle">客户基本信息</h4>
         <div class="config-basic-form">
         <div class="config-form-row"><label for="f_scene"><span class="required-mark">*</span>场景</label>
           <select id="f_scene" required><option value="充转提">充转提</option><option value="话费充值">话费充值</option></select>
         </div>
-        <div class="config-form-row"><label for="f_reason"><span class="required-mark">*</span>发起原因</label><input id="f_reason" type="text" value="高频交易风险核查" required></div>
-        <div class="config-form-row"><label for="f_department"><span class="required-mark">*</span>所属部门</label><select id="f_department" required><option value="数字消费事业部">数字消费事业部</option></select></div>
-        <div class="config-form-row"><label for="f_risk_level"><span class="required-mark">*</span>风险等级</label><select id="f_risk_level" required><option value="高风险">高风险</option><option value="中低风险">中低风险</option></select></div>
-        <div class="config-form-row">
-          <label><span class="required-mark">*</span>尽调名单</label>
-          <div class="edd-list-options">
-            <label><input type="radio" name="f_edd_list_type" value="配置标签" checked>配置标签</label>
-            <label><input type="radio" name="f_edd_list_type" value="导入名单">导入名单</label>
-          </div>
+        <div class="config-form-row"><label for="f_type"><span class="required-mark">*</span>尽调类型</label>
+          <select id="f_type" required><option value="一般">一般</option><option value="加强">加强</option><option value="PEP">PEP</option></select>
         </div>
-        <div class="config-form-row" id="configLabelRow"><label for="f_config_label"><span class="required-mark">*</span>配置标签</label><input id="f_config_label" type="text" placeholder="请输入配置标签"></div>
-        <div class="config-form-row" id="importListRow" hidden>
-          <label><span class="required-mark">*</span>名单文件</label>
+        <div class="config-form-row"><label for="f_deadline"><span class="required-mark">*</span>处理期限</label><input id="f_deadline" type="datetime-local" required></div>
+        <div class="config-form-row"><label for="f_reason"><span class="required-mark">*</span>发起原因</label><input id="f_reason" type="text" value="高频交易风险核查" required></div>
+        <div class="config-form-row">
+          <label for="uploadEddListBtn"><span class="required-mark">*</span>尽调名单</label>
           <div class="edd-list-import-controls">
             <input id="f_edd_list_file" type="file" accept=".xlsx,.xls" hidden>
-            <button type="button" class="ghost" id="uploadEddListBtn">上传</button>
+            <button type="button" class="ghost" id="uploadEddListBtn">导入 Excel 名单</button>
             <span class="edd-list-file-name" id="eddListFileName">未选择文件</span>
             <a class="edd-list-template-link" href="#" id="downloadEddListTemplate">下载模板</a>
           </div>
         </div>
-        <div class="config-form-row"><label for="f_type"><span class="required-mark">*</span>尽调类型</label>
-          <select id="f_type" required><option value="加强">加强</option><option value="一般">一般</option></select>
+        <div class="config-form-row"><label for="f_days"><span class="required-mark">*</span>免尽调期(天)</label><input id="f_days" type="number" value="90" min="1" required></div>
+        <div class="config-form-row"><label for="f_department"><span class="required-mark">*</span>尽调部门</label>
+          <select id="f_department" required><option value="数字消费事业部">数字消费事业部</option><option value="支付事业部">支付事业部</option></select>
         </div>
-        <div class="config-form-row"><label for="f_days"><span class="required-mark">*</span>时间窗口 x（天）</label><input id="f_days" type="number" value="90" min="1" required></div>
-        <div class="config-form-row"><label for="f_title"><span class="required-mark">*</span>问卷标题</label><input id="f_title" type="text" value="账户交易安全确认" required></div>
-        <div class="config-form-row"><label for="f_description"><span class="required-mark">*</span>问卷说明</label><input id="f_description" type="text" value="您好，根据国家金融监管相关要求，您近期的高频/高额交易需补充简单信息核验，全程30秒完成。所有信息仅用于合规核验，我们将严格保密。" required></div>
         </div>
       </section>
       <section class="config-question-section" aria-labelledby="configQuestionTitle">
-        <h4 class="config-question-title" id="configQuestionTitle">题目和选项（默认前 5 道，可编辑选项）</h4>
+        <h4 class="config-question-title" id="configQuestionTitle">问卷调查</h4>
+        <div class="config-basic-form">
+        <div class="config-form-row"><label for="f_title">问卷标题</label><input id="f_title" type="text" value="账户交易安全确认" required></div>
+        <div class="config-form-row"><label for="f_description">问卷说明</label><input id="f_description" type="text" value="您好，根据国家金融监管相关要求，您近期的高频/高额交易需补充简单信息核验，全程30秒完成。所有信息仅用于合规核验，我们将严格保密。" required></div>
+        </div>
         <div id="questionEditor"></div>
       </section>
       <div class="hint">同一场景下，每种尽调类型各允许一条「生效中」；生效配置需先停用，才可编辑或删除。</div>
@@ -781,8 +798,12 @@
 
   var DB = seedDB();
   try {
-    var savedConfigs = JSON.parse(localStorage.getItem(EDD_CONFIGS_KEY) || "[]");
-    if (Array.isArray(savedConfigs) && savedConfigs.length) {
+    const currentConfigs = localStorage.getItem(EDD_CONFIGS_KEY + '_v2');
+    const savedConfigs = JSON.parse(currentConfigs ?? localStorage.getItem(EDD_CONFIGS_KEY) ?? '[]');
+    if (Array.isArray(savedConfigs) && currentConfigs !== null) {
+      DB.configs = savedConfigs;
+      DB.nextConfigId = Math.max(1, ...savedConfigs.map(row => Number(row.id) || 0)) + 1;
+    } else if (Array.isArray(savedConfigs) && savedConfigs.length) {
       DB.configs = savedConfigs.concat(DB.configs.filter(function (config) {
         return !savedConfigs.some(function (saved) { return String(saved.id) === String(config.id); });
       }));
@@ -1218,7 +1239,6 @@
     box.innerHTML = "";
     if (editingQuestions.length === 0) {
       box.innerHTML = '<div class="hint">暂无题目，请新增尽调问题。</div>';
-      return;
     }
     editingQuestions.forEach(function (q, i) {
       var row = document.createElement("div");
@@ -1229,19 +1249,21 @@
       var index = document.createElement("span");
       index.className = "q-idx";
       index.textContent = String(i + 1);
-      var title = document.createElement("span");
+      var title = document.createElement("input");
       title.className = "q-text";
-      title.textContent = q.title + " ";
+      title.type = "text";
+      title.value = q.title;
+      title.setAttribute("aria-label", "第" + (i + 1) + "题题目");
+      title.addEventListener("input", function () { q.title = title.value; });
       var type = document.createElement("span");
       type.className = "q-type";
       type.textContent = typeText;
-      title.appendChild(type);
       var deleteQuestion = document.createElement("button");
       deleteQuestion.className = "ghost";
       deleteQuestion.textContent = "删除题目";
       deleteQuestion.style.flex = "none";
       deleteQuestion.addEventListener("click", function () { editingQuestions.splice(i, 1); renderEditor(); });
-      header.append(index, title, deleteQuestion);
+      header.append(index, title, type, deleteQuestion);
       row.appendChild(header);
 
       var options = document.createElement("div");
@@ -1301,53 +1323,101 @@
       (!to || date <= new Date(to + 'T00:00:00').getTime());
   }
 
+
+  let editingConfig = null;
+  let initialConfigFields;
+  let initialConfigQuestions;
+  const configFields = {
+    f_scene: 'scene', f_department: 'department', f_type: 'edd_type',
+    f_deadline: 'processing_deadline', f_reason: 'reason', f_days: 'time_window_days',
+    f_title: 'title', f_description: 'description'
+  };
+
+  function normalizeDepartment(department) {
+    return department === '数字消费部' ? '数字消费事业部' : department;
+  }
+
+  function saveConfigRows(nextRows) {
+    try {
+      localStorage.setItem(EDD_CONFIGS_KEY + '_v2', JSON.stringify(nextRows));
+    } catch (error) {
+      alert('保存失败，浏览器存储不可用或空间不足。请检查浏览器设置，或选择较小的 Excel 文件。');
+      return false;
+    }
+    DB.configs = nextRows;
+    return true;
+  }
+
   function renderConfigs() {
-    var sceneFilter = document.getElementById("filterScene").value.trim().toLocaleLowerCase();
-    var typeFilter = document.getElementById("filterType").value;
-    var statusFilter = document.getElementById("filterStatus").value;
-    var createdFrom = document.getElementById("filterCreatedFrom").value;
-    var createdTo = document.getElementById("filterCreatedTo").value;
-    var rows = DB.configs.filter(function (row) {
-      return (!sceneFilter || normalizeConfigScene(row.scene).toLocaleLowerCase() === sceneFilter) &&
-        (!typeFilter || row.edd_type === typeFilter) &&
-        (!statusFilter || row.status === statusFilter) &&
-        matchesDateRange(row.created_at, createdFrom, createdTo);
-    }).sort(function (a, b) { return b.id - a.id; });
-    var tbody = document.querySelector("#configTable tbody");
-    tbody.innerHTML = "";
-    if (rows.length === 0) {
+    const scene = document.getElementById('filterScene').value;
+    const department = document.getElementById('filterDepartment').value;
+    const type = document.getElementById('filterType').value;
+    const from = document.getElementById('filterCreatedFrom').value;
+    const to = document.getElementById('filterCreatedTo').value;
+    const rows = DB.configs.filter(row =>
+      (!scene || normalizeConfigScene(row.scene) === scene) &&
+      (!department || normalizeDepartment(row.department) === department) &&
+      (!type || row.edd_type === type) &&
+      matchesDateRange(row.created_at, from, to)
+    );
+    const tbody = document.querySelector('#configTable tbody');
+    tbody.innerHTML = '';
+    if (!rows.length) {
       tbody.innerHTML = '<tr><td colspan="13" class="hint">没有符合条件的配置</td></tr>';
       return;
     }
-    rows.forEach(function (r, index) {
-      var tr = document.createElement("tr");
-      tr.innerHTML = "<td>" + (index + 1) + "</td><td>" + normalizeConfigScene(r.scene) + "</td><td>" + (r.reason || "-") + "</td><td>" + formatEddList(r) + "</td><td>" + (r.risk_level || "-") + "</td><td>" + (r.department || "-") + "</td><td>" + r.edd_type + "</td><td>" + r.time_window_days + "</td><td>" + statusTag(r.status) + "</td><td>v" + r.version + "</td><td>" + (r.creator || "-") + "</td><td>" + fmt(r.created_at) + "</td>" +
-        '<td><button class="ghost" data-action="edit" data-id="' + r.id + '">编辑</button> <button class="ghost" data-action="delete" data-id="' + r.id + '">删除</button> <button class="ghost" data-action="status" data-id="' + r.id + '">' + (r.status === "生效中" ? "停用" : "启动") + '</button></td>';
+
+    rows.forEach((row, index) => {
+      const tr = document.createElement('tr');
+      const active = row.status === '生效中';
+      const status = row.status === '停用' ? '已失效' : row.status;
+      const deadline = row.processing_deadline?.replace('T', ' ');
+      const beforeList = [index + 1, normalizeConfigScene(row.scene), normalizeDepartment(row.department), row.edd_type, row.reason];
+      const afterStatus = [row.creator, fmt(row.created_at), row.updated_at ? fmt(row.updated_at) : '-', deadline];
+      const cells = values => values.map(value => '<td>' + escapeRecordHtml(value ?? '-') + '</td>').join('');
+      tr.innerHTML = cells(beforeList) + '<td>' + formatEddList(row) + '</td>' +
+        cells([row.time_window_days]) + '<td>' + statusTag(status) + '</td>' + cells(afterStatus) +
+        '<td><button class="ghost" data-action="edit">编辑</button> ' +
+        '<button class="ghost" data-action="status">' + (active ? '停用' : '生效') + '</button> ' +
+        '<button class="ghost" data-action="delete">删除</button></td>';
+      tr.querySelector('[data-action="edit"]').onclick = () => {
+        if (active) {
+          alert('当前配置正在生效。请先停用，再进行编辑。');
+          return;
+        }
+        openConfigEditor(row);
+      };
+      tr.querySelector('[data-action="status"]').onclick = () => {
+        if (active && !confirm('停用后，该配置将不再用于新的尽调判断。确定停用吗？')) return;
+        const nextRows = DB.configs.map(item => {
+          if (item.id === row.id) return { ...item, status: active ? '已失效' : '生效中' };
+          if (!active && item.status === '生效中' && normalizeConfigScene(item.scene) === normalizeConfigScene(row.scene) && item.edd_type === row.edd_type) {
+            return { ...item, status: '已失效' };
+          }
+          return item;
+        });
+        if (saveConfigRows(nextRows)) renderConfigs();
+      };
+      tr.querySelector('[data-action="delete"]').onclick = () => {
+        if (active) {
+          alert('当前配置正在生效。请先停用，再进行删除。');
+          return;
+        }
+        if (confirm('确定删除这条尽调配置吗？删除后无法恢复。') &&
+            saveConfigRows(DB.configs.filter(item => item.id !== row.id))) renderConfigs();
+      };
       tbody.appendChild(tr);
-    });
-    tbody.querySelectorAll("button[data-id]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var target = DB.configs.filter(function (c) { return c.id === Number(btn.dataset.id); })[0];
-        var action = btn.dataset.action;
-        if (action === "edit") { if (target.status === "生效中") { alert("当前配置正在生效，暂不可编辑。请先点击‘停用’，再进行编辑。"); return; } alert("演示版暂未开放编辑表单"); return; }
-        if (action === "delete") { if (target.status === "生效中") { alert("当前配置正在生效，暂不可删除。请先点击‘停用’，再进行删除。"); return; } if (confirm("确定删除这条尽调配置吗？删除后无法恢复。")) { DB.configs = DB.configs.filter(function (c) { return c.id !== target.id; }); renderConfigs(); } return; }
-        if (target.status === "生效中") { if (confirm("停用后该配置将不再用于新的尽调判断。确定停用吗？")) { target.status = "停用"; renderConfigs(); } return; }
-        DB.configs.forEach(function (c) { if (normalizeConfigScene(c.scene) === normalizeConfigScene(target.scene) && c.edd_type === target.edd_type && c.id !== target.id) c.status = "已失效"; }); target.status = "生效中"; renderConfigs();
-      });
     });
   }
 
   function resetConfigForm() {
-    document.getElementById("f_scene").value = "充转提";
+    document.getElementById("f_scene").selectedIndex = 0;
+    document.getElementById("f_department").selectedIndex = 0;
     document.getElementById("f_reason").value = "高频交易风险核查";
-    document.getElementById("f_department").value = "数字消费事业部";
-    document.getElementById("f_risk_level").value = "高风险";
-    document.getElementById("f_config_label").value = "";
-    document.querySelector('input[name="f_edd_list_type"][value="配置标签"]').checked = true;
     document.getElementById("f_edd_list_file").value = "";
     document.getElementById("f_edd_list_file").dataset.fileName = "";
     document.getElementById("eddListFileName").textContent = "未选择文件";
-    updateEddListFields();
+    document.getElementById("f_deadline").value = "";
     document.getElementById("f_type").value = "加强";
     document.getElementById("f_days").value = "90";
     document.getElementById("f_title").value = "账户交易安全确认";
@@ -1357,18 +1427,42 @@
     renderEditor();
   }
 
+
   function formatEddList(row) {
-    var listType = row.edd_list_type || "配置标签";
-    return escapeRecordHtml(listType === "导入名单" ? "导入名单：" + (row.edd_list_file_name || "-") : "配置标签：" + (row.config_label || "-"));
+    if (row.edd_list_type !== '导入名单') return escapeRecordHtml('配置标签：' + (row.config_label || '-'));
+    const name = escapeRecordHtml(row.edd_list_file_name || '-');
+    if (!row.edd_list_file_data || !/^data:[^,]*;base64,[A-Za-z0-9+/=]+$/.test(row.edd_list_file_data)) return name;
+    const mime = /\.xlsx$/i.test(row.edd_list_file_name)
+      ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/vnd.ms-excel';
+    const url = 'data:' + mime + ';base64,' + row.edd_list_file_data.split(',')[1];
+    return name + ' <a href="' + url + '" download="' + name + '">下载 Excel</a>';
   }
 
-  function updateEddListFields() {
-    var listType = document.querySelector('input[name="f_edd_list_type"]:checked').value;
-    document.getElementById("configLabelRow").hidden = listType !== "配置标签";
-    document.getElementById("importListRow").hidden = listType !== "导入名单";
+  function openConfigEditor(row = null) {
+    resetConfigForm();
+    editingConfig = row;
+    initialConfigFields = Object.fromEntries(Object.keys(configFields).map(id =>
+      [id, document.getElementById(id).value]
+    ));
+    initialConfigQuestions = JSON.stringify(editingQuestions);
+    configModal.querySelector('h3').textContent = row ? '编辑尽调配置' : '新增尽调配置';
+    if (row) {
+      const fields = {
+        f_scene: normalizeConfigScene(row.scene), f_department: normalizeDepartment(row.department),
+        f_type: row.edd_type, f_deadline: row.processing_deadline, f_reason: row.reason,
+        f_days: row.time_window_days, f_title: row.title, f_description: row.description
+      };
+      Object.entries(fields).forEach(([id, value]) => {
+        document.getElementById(id).value = value ?? '';
+      });
+      document.getElementById('eddListFileName').textContent = row.edd_list_file_name
+        || (row.config_label ? '配置标签：' + row.config_label : '未选择文件');
+      editingQuestions = JSON.parse(JSON.stringify(row.questions || []));
+      renderEditor();
+    }
+    configModal.classList.add("show");
   }
 
-  document.querySelectorAll('input[name="f_edd_list_type"]').forEach(function (input) { input.addEventListener("change", updateEddListFields); });
   document.getElementById("uploadEddListBtn").addEventListener("click", function () { document.getElementById("f_edd_list_file").click(); });
   document.getElementById("f_edd_list_file").addEventListener("change", function (event) {
     var file = event.target.files[0];
@@ -1377,7 +1471,7 @@
   });
   document.getElementById("downloadEddListTemplate").addEventListener("click", function (event) {
     event.preventDefault();
-    var bytes = Uint8Array.from(atob('UEsDBBQAAAAIAHB8iV2wXVXT/gAAADMCAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbK1RvU7DMBDeeQrLaxU7ZUAINe1QYASG8gCHfUms+E8+t6Rvj5NCB1QQA9Pp7vuVvdqMzrIDJjLBN3wpas7Qq6CN7xr+unusbjmjDF6DDR4bfkTim/XVaneMSKyIPTW8zzneSUmqRwckQkRfkDYkB7msqZMR1AAdyuu6vpEq+Iw+V3ny4MXsHlvY28wexnI/NUloibPtiTmFNRxitEZBLrg8eP0tpvqMEEU5c6g3kRaFwOXliAn6OeFL+FweJxmN7AVSfgJXaHK08j2k4S2EQfzucqFnaFujUAe1d0UiKCYETT1idlbMUzgwfvGHAjOb5DyW/9zk7H8uIuc/X38AUEsDBBQAAAAIAHB8iV1+b8CFsQAAACoBAAALAAAAX3JlbHMvLnJlbHONzzsOwjAMBuCdU0TeaVoGhFBDF4TUFZUDhNR9qEkcJQHa25MRKgZGy/4/22U1G82e6MNIVkCR5cDQKmpH2wu4NZftAViI0rZSk0UBCwaoTpvyilrGlAnD6AJLiA0ChhjdkfOgBjQyZOTQpk5H3siYSt9zJ9Uke+S7PN9z/2nACmV1K8DXbQGsWRz+g1PXjQrPpB4GbfyxYzWRZOl7jAJmzV/kpzvRlCUUeDqGf714egNQSwMEFAAAAAgAcHyJXd/k19DeAAAAKgEAAA8AAAB4bC93b3JrYm9vay54bWyNjzFOw0AQRfucYjV9sg4FiizbaRBSejjA4h3Hq3hnrJ0NCTV1JJqUFHSUuQDiNI44BgsmPdXM6Ou/+b9Y7n2nHjGIYyphPstAIdVsHa1LuL+7nS5ASTRkTceEJTyhwLKaFDsOmwfmjUp+khLaGPtca6lb9EZm3CMlpeHgTUxnWGvpAxorLWL0nb7KsmvtjSMYCXn4D4ObxtV4w/XWI8URErAzMaWX1vUCKdrvC6nGqcj4FHs4fXydnoeXw3A4nt/fzq+fqdaPvrKpNaiQu7SElZ2Drgr9h5gU+tKz+gZQSwMEFAAAAAgAcHyJXW8lzyC0AAAAKwEAABoAAAB4bC9fcmVscy93b3JrYm9vay54bWwucmVsc43PzQrCMAwA4LtPUXJ32TyIyLpdRNhV5gOULvthW1ua+rO3t3gQFQ+eQhLyJcnL+zyJK3kerJGQJSkIMto2g+kknOvjegeCgzKNmqwhCQsxlMUqP9GkQpzhfnAsImJYQh+C2yOy7mlWnFhHJnZa62cVYuo7dEqPqiPcpOkW/bsBX6ioGgm+ajIQ9eLoH9y27aDpYPVlJhN+7MCb9SP3RCGiyncUJLxKjM+QJVEFjNfgx4/FA1BLAwQUAAAACABwfIld0S3neMMAAADwAAAAGAAAAHhsL3dvcmtzaGVldHMvc2hlZXQxLnhtbEWOQU4DMQxF9z1F5D31lAWqUJIKCXEB6AGiGdOJmDij2KJwBNQFF+AelbgPPQduF7CwZT/LT99v3srkXqlJrhxgtezAEfd1yLwLsH16uFqDE008pKkyBXgngU1c+H1tLzISqTMBS4BRdb5FlH6kkmRZZ2K7PNdWktradihzozRcnsqE1113gyVlBrNd4H3SFH2re9csCUTfn4e7FTgNkHnKTI/ajGeJXuPp43D6+v75PHrU6PEMsbcygfV/48LjX9j4C1BLAQIUAxQAAAAIAHB8iV2wXVXT/gAAADMCAAATAAAAAAAAAAAAAACAAQAAAABbQ29udGVudF9UeXBlc10ueG1sUEsBAhQDFAAAAAgAcHyJXX5vwIWxAAAAKgEAAAsAAAAAAAAAAAAAAIABLwEAAF9yZWxzLy5yZWxzUEsBAhQDFAAAAAgAcHyJXd/k19DeAAAAKgEAAA8AAAAAAAAAAAAAAIABCQIAAHhsL3dvcmtib29rLnhtbFBLAQIUAxQAAAAIAHB8iV1vJc8gtAAAACsBAAAaAAAAAAAAAAAAAACAARQDAAB4bC9fcmVscy93b3JrYm9vay54bWwucmVsc1BLAQIUAxQAAAAIAHB8iV3RLed4wwAAAPAAAAAYAAAAAAAAAAAAAACAAQAEAAB4bC93b3Jrc2hlZXRzL3NoZWV0MS54bWxQSwUGAAAAAAUABQBFAQAA+QQAAAAA'), function (character) { return character.charCodeAt(0); });
+    var bytes = Uint8Array.from(atob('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'), function (character) { return character.charCodeAt(0); });
     var url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     var link = document.createElement("a");
     link.href = url;
@@ -1387,10 +1481,7 @@
   });
 
   var configModal = document.getElementById("configModal");
-  document.getElementById("openConfigBtn").addEventListener("click", function () {
-    resetConfigForm();
-    configModal.classList.add("show");
-  });
+  document.getElementById('openConfigBtn').addEventListener('click', () => openConfigEditor());
   document.getElementById("cancelConfigBtn").addEventListener("click", function () {
     configModal.classList.remove("show");
   });
@@ -1401,7 +1492,7 @@
   document.getElementById("resetFilterBtn").addEventListener("click", function () {
     document.getElementById("filterScene").value = "";
     document.getElementById("filterType").value = "";
-    document.getElementById("filterStatus").value = "";
+    document.getElementById('filterDepartment').value = "";
     document.getElementById("filterCreatedFrom").value = "";
     document.getElementById("filterCreatedTo").value = "";
     renderConfigs();
@@ -1574,47 +1665,77 @@
     renderConfigs();
   }
 
-  document.getElementById("addBtn").addEventListener("click", function () {
-    var requiredFields = ["f_scene", "f_reason", "f_department", "f_risk_level", "f_type", "f_days", "f_title", "f_description"];
-    var missingField = requiredFields.some(function (id) { return !document.getElementById(id).value.trim(); });
-    var invalidQuestions = editingQuestions.length === 0 || editingQuestions.some(function (question) {
-      return !question.title.trim() || question.options.length === 0 || question.options.some(function (option) { return !option.trim(); });
-    });
-    var invalidTimeWindow = Number(document.getElementById("f_days").value) < 1;
-    var eddListType = document.querySelector('input[name="f_edd_list_type"]:checked').value;
-    var configLabel = document.getElementById("f_config_label").value.trim();
-    var eddListFileName = document.getElementById("f_edd_list_file").dataset.fileName || "";
-    if (missingField || invalidQuestions || invalidTimeWindow || (eddListType === "配置标签" && !configLabel) || (eddListType === "导入名单" && !eddListFileName)) { alert("请填写所有必填字段，并补全每道题目的题目和选项。"); return; }
-    var questions = editingQuestions.map(function (q, i) {
-      return { qid: i + 1, title: q.title, type: q.type, required: q.required,
-        options: q.options.map(function (option) { return option.trim(); }).filter(Boolean) };
-    });
-    DB.configs.unshift({
-      id: DB.nextConfigId++, scene: document.getElementById("f_scene").value,
-      reason: document.getElementById("f_reason").value,
-      edd_list_type: eddListType, config_label: eddListType === "配置标签" ? configLabel : "", edd_list_file_name: eddListType === "导入名单" ? eddListFileName : "",
-      department: document.getElementById("f_department").value,
-      creator: "演示用户",
-      edd_type: document.getElementById("f_type").value,
-      risk_level: document.getElementById("f_risk_level").value,
-      title: document.getElementById("f_title").value,
-      description: document.getElementById("f_description").value,
-      time_window_days: Number(document.getElementById("f_days").value),
-      status: "待启动", version: DB.configs.length + 1,
-      questions: questions, created_at: Date.now()
-    });
-    try {
-      localStorage.setItem(EDD_CONFIGS_KEY, JSON.stringify(DB.configs.filter(function (config) { return config.id !== 1; })));
-    } catch (error) {
-      alert("配置已添加，但浏览器存储不可用，刷新后不会保留。");
+
+  document.getElementById('addBtn').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    const existing = editingConfig;
+    const file = document.getElementById('f_edd_list_file').files[0];
+    const fields = Object.keys(configFields).filter(id =>
+      !existing || document.getElementById(id).value !== initialConfigFields[id]
+    );
+    const questionsChanged = !existing || JSON.stringify(editingQuestions) !== initialConfigQuestions;
+    if (!fields.length && !questionsChanged && !file) {
+      configModal.classList.remove("show");
+      return;
     }
-    document.getElementById("filterScene").value = "";
-    document.getElementById("filterType").value = "";
-    document.getElementById("filterStatus").value = "";
-    document.getElementById("filterCreatedFrom").value = "";
-    document.getElementById("filterCreatedTo").value = "";
-    configModal.classList.remove("show");
-    renderConfigs();
+    const invalidField = fields.some(id => {
+      const input = document.getElementById(id);
+      return !input.value.trim() || !input.checkValidity();
+    });
+    const invalidQuestions = questionsChanged && (!editingQuestions.length || editingQuestions.some(question =>
+      !question.title.trim() || !question.options.length || question.options.some(option => !option.trim())
+    ));
+    if (invalidField || invalidQuestions || (!existing && !file)) {
+      alert('请填写必填字段、导入 Excel 名单，并补全题目和选项。');
+      return;
+    }
+    if (file && !/\.xlsx?$/i.test(file.name)) {
+      alert('请选择 .xlsx 或 .xls 格式的 Excel 文件。');
+      return;
+    }
+    const now = Date.now();
+    const row = {
+      id: DB.nextConfigId,
+      creator: '演示用户', status: '待启动', created_at: now, risk_level: '高风险',
+      version: DB.configs.reduce((max, item) => Math.max(max, item.version || 0), 0) + 1,
+      ...existing
+    };
+    fields.forEach(id => {
+      const value = document.getElementById(id).value.trim();
+      row[configFields[id]] = id === 'f_days' ? Number(value) : value;
+    });
+    if (questionsChanged) {
+      row.questions = editingQuestions.map((question, index) => ({
+        ...question, qid: index + 1, title: question.title.trim(),
+        options: question.options.map(option => option.trim())
+      }));
+    }
+    button.disabled = true;
+    try {
+      if (file) {
+        row.edd_list_type = '导入名单';
+        row.edd_list_file_name = file.name;
+        delete row.config_label;
+        row.edd_list_file_data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(file);
+        });
+      }
+      if (existing) row.updated_at = Date.now();
+      const nextRows = existing ? DB.configs.map(item => item.id === row.id ? row : item) : [row, ...DB.configs];
+      if (!saveConfigRows(nextRows)) return;
+      if (!existing) DB.nextConfigId++;
+      ['filterScene', 'filterDepartment', 'filterType', 'filterCreatedFrom', 'filterCreatedTo']
+        .forEach(id => { document.getElementById(id).value = ''; });
+      configModal.classList.remove("show");
+      renderConfigs();
+    } catch (error) {
+      alert('无法读取 Excel 名单，请重新选择文件。');
+    } finally {
+      button.disabled = false;
+    }
   });
 
   // 新增尽调问题按钮由题目编辑器渲染。
@@ -1634,6 +1755,7 @@
   document.getElementById("resetBtn").addEventListener("click", function () {
     DB = seedDB();
     localStorage.removeItem(EDD_CONFIGS_KEY);
+    localStorage.removeItem(EDD_CONFIGS_KEY + '_v2');
     localStorage.removeItem(EDD_RECORDS_KEY);
     sessionStorage.removeItem(EDD_RECORDS_KEY);
     currentUser = "u_high_unfilled";
